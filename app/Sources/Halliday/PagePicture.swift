@@ -33,6 +33,9 @@ final class PagePicture {
     private(set) var texture: MTLTexture?
     private var active = false
     private var drawnOnce = false
+    /// The last texture something was drawn into: the only one ever handed out. A new one has
+    /// no picture, and its mipmaps hold whatever was in memory (black, or pink, at a resize).
+    private var shown: MTLTexture?
     private var handedOver = 0.0
     private var redrawnWhole = 0.0
     /// Pictures drawn since `takeCount` (the `[stat]` line).
@@ -53,6 +56,7 @@ final class PagePicture {
             renderer = nil
             view.layer?.sublayerTransform = CATransform3DIdentity
             drawnOnce = false
+            shown = nil
         }
     }
 
@@ -83,16 +87,15 @@ final class PagePicture {
                 CATransform3DMakeScale(scale, -scale, 1),
                 CATransform3DMakeTranslation((scale - 1) * ax, scale * layer.bounds.height - (1 + scale) * ay, 0))
             self.renderer = renderer
-            let old = texture
             texture = made
             drawnOnce = false
             handedOver = CACurrentMediaTime()
             // The picture before stays until the new one is drawn.
-            return old
+            return shown
         }
         // A renderer draws nothing of a layer it was given in the same turn (measured: an
         // empty picture; a moment later, the page).
-        guard let renderer, let texture, CACurrentMediaTime() - handedOver > 0.1 else { return drawnOnce ? self.texture : nil }
+        guard let renderer, let texture, CACurrentMediaTime() - handedOver > 0.1 else { return shown }
         renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
         // The first picture can be drawn before the web view has anything to show, and a page
         // that stands still reports no change after it: drawn whole again for a while, and now
@@ -110,9 +113,10 @@ final class PagePicture {
         renderer.endFrame()
         if !changed.isEmpty {
             drawnOnce = true
+            shown = texture
             blit()?.generateMipmaps(for: texture)
         }
-        return drawnOnce ? texture : nil
+        return shown
     }
 
     /// A new texture holds whatever was in its memory (seen as pink where nothing was drawn):
