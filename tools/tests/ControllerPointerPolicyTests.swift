@@ -1,3 +1,4 @@
+import Foundation
 @main struct ControllerPointerPolicyTests {
     static func main() {
         for physical in [false, true] {
@@ -107,6 +108,10 @@
             let playing = ControllerPointerPolicy(physicalHeadset: physical, realControllersAvailable: controllers, gamePresenting: true)
             precondition(playing.reclaim(after: .desktopInput) == nil && playing.reclaim(after: .other) == nil)
         } }
+        let centre = CGPoint(x: 4560, y: 420)
+        precondition(!ControllerPointerPolicy.strayed(pointerLocked: true, cursor: centre, centre: centre))
+        precondition(ControllerPointerPolicy.strayed(pointerLocked: true, cursor: CGPoint(x: 4560, y: 1020), centre: centre))
+        precondition(!ControllerPointerPolicy.strayed(pointerLocked: false, cursor: .zero, centre: centre), "a free mouse stays where it is")
         print("PASS: game/dashboard block OS capture, activation and cursor parking in all 8 contexts; pending native events cancel by epoch; only delivered downs receive one balanced cleanup release; Home/explicit desktop fallback remains available")
     }
 }

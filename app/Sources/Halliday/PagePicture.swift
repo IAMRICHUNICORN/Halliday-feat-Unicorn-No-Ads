@@ -34,6 +34,7 @@ final class PagePicture {
     private var active = false
     private var drawnOnce = false
     private var handedOver = 0.0
+    private var redrawnWhole = 0.0
     /// Pictures drawn since `takeCount` (the `[stat]` line).
     private var count = 0
 
@@ -69,6 +70,7 @@ final class PagePicture {
             d.usage = [.renderTarget, .shaderRead]
             d.storageMode = .private
             guard let made = device.makeTexture(descriptor: d) else { return nil }
+            clear(made)
             // On the frames' own queue: what the renderer draws is then done before the frame
             // that reads it.
             let renderer = CARenderer(mtlTexture: made, options: [kCARendererMetalCommandQueue: queue])
@@ -92,7 +94,14 @@ final class PagePicture {
         // empty picture; a moment later, the page).
         guard let renderer, let texture, CACurrentMediaTime() - handedOver > 0.1 else { return drawnOnce ? self.texture : nil }
         renderer.beginFrame(atTime: CACurrentMediaTime(), timeStamp: nil)
-        if !drawnOnce { renderer.addUpdate(renderer.bounds) }
+        // The first picture can be drawn before the web view has anything to show, and a page
+        // that stands still reports no change after it: drawn whole again for a while, and now
+        // and then from then on.
+        let now = CACurrentMediaTime()
+        if !drawnOnce || now - redrawnWhole > (now - handedOver < 3 ? 0.1 : 2) {
+            renderer.addUpdate(renderer.bounds)
+            redrawnWhole = now
+        }
         let changed = renderer.updateBounds()
         if !changed.isEmpty {
             renderer.render()
@@ -104,5 +113,19 @@ final class PagePicture {
             blit()?.generateMipmaps(for: texture)
         }
         return drawnOnce ? texture : nil
+    }
+
+    /// A new texture holds whatever was in its memory (seen as pink where nothing was drawn):
+    /// dark, as the backdrop, instead.
+    private func clear(_ texture: MTLTexture) {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0.035, green: 0.040, blue: 0.058, alpha: 1)
+        guard let commands = queue.makeCommandBuffer(),
+              let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
+        encoder.endEncoding()
+        commands.commit()
     }
 }

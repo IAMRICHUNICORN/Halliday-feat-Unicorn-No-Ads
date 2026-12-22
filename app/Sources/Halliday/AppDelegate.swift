@@ -671,6 +671,7 @@ if !open, passthroughForVideo {
                 }
                 _ = self.lookForHeadset()
                 self.keepHeadsetWindowOnItsDisplay()
+                self.keepLockedCursorInWindow()
             } }
         }
         updateTitle()
@@ -4131,6 +4132,13 @@ if !open, passthroughForVideo {
         log("[display] the headset's window was moved to \(headsetWindow.frame): back on \(screen.frame)")
         headsetWindow.setFrame(screen.frame, display: true)
         if pointerLocked { setPointerLock(true, force: true) }
+    }
+
+    private func keepLockedCursorInWindow() {
+        guard let centre = view?.globalCenter, let cursor = CGEvent(source: nil)?.location,
+              ControllerPointerPolicy.strayed(pointerLocked: pointerLocked, cursor: cursor, centre: centre) else { return }
+        log("[mouse] the displays moved: the cursor was at \(Int(cursor.x)),\(Int(cursor.y)), locked again at \(Int(centre.x)),\(Int(centre.y))")
+        setPointerLock(true, force: true)
     }
 
     private var headsetDisplayNow: NSScreen? {

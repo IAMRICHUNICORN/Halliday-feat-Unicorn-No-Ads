@@ -1,3 +1,5 @@
+import Foundation
+
 /// Controller rays and desktop input have independent ownership. A real VR
 /// menu can be operated without activating its Mac app or capturing the mouse.
 struct ControllerPointerPolicy {
@@ -34,6 +36,14 @@ struct ControllerPointerPolicy {
         guard !gamePresenting else { return nil }
         if end == .desktopInput { return .explicitDesktopMouse }
         return allowsAutomaticReclaim ? .automatic : nil
+    }
+
+    /// After a change of displays: whether the locked cursor has to be put back in the middle of
+    /// Halliday's window. macOS may move the headset's display (the browser's virtual display
+    /// arriving), window and all, and leave the cursor where it was, parked outside the window:
+    /// no movement reached Halliday until Control twice and a click.
+    static func strayed(pointerLocked: Bool, cursor: CGPoint, centre: CGPoint) -> Bool {
+        pointerLocked && (abs(cursor.x - centre.x) > 1 || abs(cursor.y - centre.y) > 1)
     }
 
     func capturesMouse(for source: ClickSource) -> Bool { !gamePresenting && source == .desktopMouse }

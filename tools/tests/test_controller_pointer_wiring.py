@@ -86,3 +86,6 @@ left = body(owner, 'private func leave(reason: String)')
 for reason in ['click on empty space', 'Control twice', 'Option+Esc']:
     assert '"%s"' % reason in left and 'leave(reason: "%s")' % reason in owner
 assert 'mouseOwnershipChanged(false, byDesktopInput: byDesktopInput)' in left
+
+# The trackpad went dead as the browser's virtual display arrived.
+assert 'self.keepLockedCursorInWindow()' in app[app.index('didChangeScreenParametersNotification'):]
