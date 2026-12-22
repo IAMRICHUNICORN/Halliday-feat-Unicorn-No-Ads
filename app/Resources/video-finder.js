@@ -19,9 +19,26 @@
     return src;
   }
 
+  // VR players often play a video that is in no page tree (it only feeds their canvas) or sits
+  // in a shadow tree: such a one is known from the moment it is told to play.
+  const played = new Set();
+  const videos = () => new Set([...document.querySelectorAll("video"), ...played]);
+  const media = window.HTMLMediaElement?.prototype;
+  if (media?.play) {
+    const play = media.play;
+    media.play = function (...args) {
+      if (this instanceof window.HTMLVideoElement && !played.has(this)) {
+        played.add(this);
+        for (const type of ["loadedmetadata", "play", "pause", "emptied"]) this.addEventListener(type, () => schedule());
+        schedule();
+      }
+      return play.apply(this, args);
+    };
+  }
+
   function collect() {
     const items = [];
-    for (const v of document.querySelectorAll("video")) {
+    for (const v of videos()) {
       const src = sourceOf(v);
       if (!src) continue;
       const r = v.getBoundingClientRect();
@@ -56,6 +73,6 @@
 
   window.__hallidayVideos = {
     // Pauses this frame's videos (called when the video moves to Halliday's player).
-    pause: () => { for (const v of document.querySelectorAll("video")) v.pause(); },
+    pause: () => { for (const v of videos()) v.pause(); },
   };
 })();

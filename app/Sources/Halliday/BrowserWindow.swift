@@ -478,6 +478,11 @@ final class BrowserWindow: NSObject {
             if started, tab !== active { select(tab) }
             // The site is set to Halliday's player: the page's session is ended before it takes
             // the view, and its video opens here. With no video Halliday can open, the page's runs.
+            if started {
+                let seen = tab.videosByFrame.values.flatMap { $0 }
+                let own = adSite.map { usesOwnPlayer($0) } == true
+                log("[webxr] VR button: the site is set to \(own ? "Halliday's player" : "the page's"), \(seen.count) videos seen, \(seen.filter(\.isStream).count) of them streams (blob:)")
+            }
             if started, let site = adSite, usesOwnPlayer(site), tab.bestVideo != nil {
                 log("[webxr] the page's VR button opens Halliday's player")
                 tab.webView.evaluateJavaScript("window.__halliday && __halliday.end()", completionHandler: nil)
