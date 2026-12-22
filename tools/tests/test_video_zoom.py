@@ -5,6 +5,8 @@ from pathlib import Path
 source = (Path(__file__).resolve().parents[2] / "app/Sources/Halliday/Shaders.swift").read_text()
 assert "v = normalize(float3(v.xy / zoom, v.z));" in source
 
+assert source.count("u.videoTilt * float4(v") == 1, "the tilt turns the picture once"
+
 
 def mapped(v, zoom):
     x, y, z = v[0] / zoom, v[1] / zoom, v[2]

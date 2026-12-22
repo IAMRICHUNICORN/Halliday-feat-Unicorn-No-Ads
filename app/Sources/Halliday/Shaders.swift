@@ -946,7 +946,6 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
         float zoom = max(u.videoParams.w, 0.1);
         bool beyond = false;
         if (abs(zoom - 1.0) > 0.001) v = normalize(float3(v.xy / zoom, v.z));
-        v = (u.videoTilt * float4(v, 0.0)).xyz;
         // Depth: the left eye looks a little to the right in the picture and the right eye to
         // the left, so each sees it moved away from the other and it seems farther.
         if (u.videoParams.y > 0.5 && u.videoView.x < 0.5 && u.videoView.w != 0.0) {
