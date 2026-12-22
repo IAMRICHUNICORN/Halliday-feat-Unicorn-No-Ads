@@ -19,9 +19,6 @@ import Foundation
         precondition(plain.cookies == "s=1; path=/; domain=.a.example")
         precondition(UnicornRequest.barTitle(name: "A", width: 4320, height: 2160) == "4320×2160 · A")
         precondition(UnicornRequest.barTitle(name: "A", width: 0, height: 0) == "A")
-        precondition(UnicornRequest.quality(after: 2160, in: [2160, 1440, 1080]) == 1440)
-        precondition(UnicornRequest.quality(after: 1080, in: [2160, 1440, 1080]) == 2160)
-        precondition(UnicornRequest.quality(after: 2160, in: []) == nil)
         print("unicorn request tests passed")
     }
 }

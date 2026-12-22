@@ -155,9 +155,10 @@ final class VideoControls: VRPanel {
             onBackdrop?()
         case "projection": onCycle?("projection")
         case "stereo": onCycle?("stereo")
-        case "quality":
-            video.cycleQuality()
-            onInfo?("Loading another quality")
+        case let id where id.hasPrefix("quality:"):
+            guard let next = Int(id.dropFirst(8)), next != video.quality else { break }
+            video.setQuality(next)
+            onInfo?("Loading \(next)p")
         case "recenter": onRecenter?()
         case "subtitles":
             video.cycleSubtitles()
@@ -254,6 +255,9 @@ final class VideoViewPanel: VRPanel {
         var subtitles: String?, audio: String?
         /// The quality playing, when there are others.
         var quality: String?
+        var qualities: [Int] = []
+        /// The list of qualities is out, in place of the drawer's other controls.
+        var picking = false
     }
 
     private var model = Model() {
@@ -269,8 +273,15 @@ final class VideoViewPanel: VRPanel {
         let size = CGSize(width: VideoControls.width + 2 * Self.margin, height: Self.height + 2 * Self.margin)
         super.init(renderer: renderer, size: size, surface: CGRect(x: Self.margin, y: Self.margin, width: VideoControls.width, height: Self.height))
         onActivate = { [weak self] id in
-            self?.onChoose?(id)
-            self?.refresh()
+            guard let self else { return }
+            // The quality's button brings out the list; a choice from it, or its cross, puts it away.
+            if id == "quality" || id == "qualityClose" {
+                model.picking = id == "quality"
+                return
+            }
+            if id.hasPrefix("quality:") { model.picking = false }
+            onChoose?(id)
+            refresh()
         }
         refresh()
     }
@@ -281,7 +292,8 @@ final class VideoViewPanel: VRPanel {
                       projection: VideoPlayer.projectionName(video.format.projection),
                       stereo: ["2D", "3D side by side", "3D top/bottom"][Int(max(0, min(2, video.format.stereo)))],
                       subtitles: video.hasSubtitles ? video.subtitleName : nil, audio: video.audioTrackCount > 1 ? video.audioTrackName : nil,
-                      quality: video.qualities.count > 1 ? "\(video.quality)p" : nil)
+                      quality: video.qualities.count > 1 ? "\(video.quality)p" : nil,
+                      qualities: video.qualities, picking: model.picking && video.qualities == model.qualities)
     }
 
     override func drawBackground(in ctx: CGContext) {
@@ -292,6 +304,17 @@ final class VideoViewPanel: VRPanel {
         let g = glassRect
         let y = g.minY + 14
         var x = g.minX + 14
+        if model.picking {
+            for quality in model.qualities.prefix(10) {
+                let label = "\(quality)p"
+                let w = NightGlass.textSize(label, style: .label).width + 28
+                button(ctx, "quality:\(quality)", label, CGRect(x: x, y: y + 2, width: w, height: 40),
+                       selected: label == model.quality)
+                x += w + 8
+            }
+            iconButton(ctx, "qualityClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
+            return
+        }
         // Zoom: smaller, how much, larger.
         iconButton(ctx, "zoomOut", "minus.magnifyingglass", CGRect(x: x, y: y, width: 44, height: 44), symbolSize: 15)
         let zoom = "\(model.zoom)%"

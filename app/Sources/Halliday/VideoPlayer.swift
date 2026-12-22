@@ -125,12 +125,12 @@ final class VideoPlayer {
         return UnicornRequest.barTitle(name: name, width: Int(videoSize.width), height: Int(videoSize.height))
     }
 
-    /// Plays the next quality down (then the largest again) from the same moment: only the
-    /// picture's decoder is changed; sound, position and view stay.
-    func cycleQuality() {
+    /// Plays quality `next` from the same moment: only the picture's decoder is changed; sound,
+    /// position and view stay.
+    func setQuality(_ next: Int) {
 #if UNICORN
-        guard !switchingQuality, let request = unicornRequest,
-              let next = UnicornRequest.quality(after: quality, in: qualities) else { return }
+        guard !switchingQuality, next != quality, qualities.contains(next),
+              let request = unicornRequest else { return }
         switchingQuality = true
         let opening = openCount
         Task {

@@ -18,3 +18,7 @@ assert c.index('if (!strstr(path, ".m3u8")) {') < c.index('av_dict_set(&options,
 app = (root / "app/Sources/Halliday/AppDelegate.swift").read_text()
 assert "!chromeShown, !gameActive { renderer.cursorDirection = nil }" in app
 assert "video.title," in (root / "app/Sources/Halliday/VideoControls.swift").read_text()
+
+# The quality button went through them one click at a time: it brings out the list instead.
+controls = (root / "app/Sources/Halliday/VideoControls.swift").read_text()
+assert '"quality:\\(quality)"' in controls and "video.setQuality(next)" in controls

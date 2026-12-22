@@ -34,12 +34,6 @@ struct UnicornRequest: Equatable {
         width > 0 && height > 0 ? "\(width)×\(height) · \(name)" : name
     }
 
-    /// The quality after `current`, going down and round again.
-    static func quality(after current: Int, in qualities: [Int]) -> Int? {
-        guard qualities.count > 1 else { return nil }
-        return qualities.first { $0 < current } ?? qualities.first
-    }
-
     /// A value from a page can't start a header or a cookie of its own.
     private static func oneLine(_ text: String) -> String {
         String(String.UnicodeScalarView(text.unicodeScalars.filter { $0 != "\r" && $0 != "\n" && $0 != "\0" }))
