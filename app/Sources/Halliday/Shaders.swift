@@ -940,17 +940,13 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
         color = page;
     } else if (video) {
         float3 v = (u.videoFromWorld * float4(d, 0.0)).xyz;
-        // Zoom: angles from straight ahead shrink (zoomed in) or grow, so the picture is larger
-        // or smaller around the middle of the view; then the tilt, so the middle of the view
-        // is the part of the video the user chose.
+        // Zoom: the picture is scaled as a flat one would be (tangents from the video's middle),
+        // so straight lines stay straight; scaling the angles bent them. The middle of a 180°
+        // picture grows or shrinks and its edge stays at the edge: no black rim.
         float zoom = max(u.videoParams.w, 0.1);
         bool beyond = false;
-        if (abs(zoom - 1.0) > 0.001) {
-            float away = acos(clamp(-v.z, -1.0, 1.0)) / zoom;
-            beyond = away > M_PI_F;
-            float2 side = v.xy / max(length(v.xy), 1e-6);
-            v = float3(side * sin(away), -cos(away));
-        }
+        if (abs(zoom - 1.0) > 0.001) v = normalize(float3(v.xy / zoom, v.z));
+        v = (u.videoTilt * float4(v, 0.0)).xyz;
         // Depth: the left eye looks a little to the right in the picture and the right eye to
         // the left, so each sees it moved away from the other and it seems farther.
         if (u.videoParams.y > 0.5 && u.videoView.x < 0.5 && u.videoView.w != 0.0) {
