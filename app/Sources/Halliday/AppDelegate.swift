@@ -4955,7 +4955,7 @@ if !open, passthroughForVideo {
         windowManager?.capturesEveryFrame = browser?.xrActive == true
         // A video playing in a page is drawn by another process, not in the page's own layers:
         // that window is captured while it plays (PagePicture.swift).
-        for b in browsers { windowManager?.setCaptured(b.window, b.bestVideo?.playing == true) }
+        for b in browsers { windowManager?.setCaptured(b.window, b.playsVideo) }
         if let browser, browser.xrActive || CACurrentMediaTime() - lastIdlePosePush > 0.1 {
             let id = nextPoseID
             nextPoseID = nextPoseID &+ 1 == 0 ? 1 : nextPoseID &+ 1

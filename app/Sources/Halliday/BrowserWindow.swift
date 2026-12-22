@@ -64,8 +64,14 @@ final class BrowserTab: NSObject {
 
     var bestVideo: PageVideo? {
         videosByFrame.values.flatMap { $0 }.filter { !$0.isStream }
-            .max { ($0.playing ? 1 : 0, $0.area) < ($1.playing ? 1 : 0, $1.area) }
+            .max {
+                PageVideoPick.rank(duration: $0.duration, width: $0.width, playing: $0.playing, area: $0.area)
+                    < PageVideoPick.rank(duration: $1.duration, width: $1.width, playing: $1.playing, area: $1.area)
+            }
     }
+
+    /// Any video of the page that plays now, a clip too: it shows only through a capture.
+    var playsVideo: Bool { videosByFrame.values.contains { $0.contains { $0.playing && !$0.isStream } } }
 
     var onlyStreams: Bool {
         let all = videosByFrame.values.flatMap { $0 }
@@ -376,6 +382,7 @@ final class BrowserWindow: NSObject {
     var xrActive: Bool { active?.xrActive ?? false }
     var presentedPixels: CGSize? { active?.presentedPixels }
     var bestVideo: PageVideo? { active?.bestVideo }
+    var playsVideo: Bool { active?.playsVideo == true }
 
     /// The active page's area in global display coordinates (points, origin top-left).
     var webViewGlobalFrame: CGRect {
