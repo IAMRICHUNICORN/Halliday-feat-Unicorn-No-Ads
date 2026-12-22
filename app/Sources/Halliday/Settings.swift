@@ -57,6 +57,10 @@ final class Settings {
         didSet { defaults.set(adBlock, forKey: "adBlock"); changed(); adBlockChanged?() }
     }
     var adBlockChanged: (() -> Void)?
+    /// Sites whose own VR button opens Halliday's player (the browser's own settings).
+    var ownPlayerSites: [String] {
+        didSet { defaults.set(ownPlayerSites, forKey: "ownPlayerSites"); changed() }
+    }
     /// Sites the user let show their ads (the browser's own settings).
     var adAllowedSites: [String] {
         didSet { defaults.set(adAllowedSites, forKey: "adAllowedSites"); changed(); adBlockChanged?() }
@@ -309,6 +313,7 @@ final class Settings {
         homePage = defaults.string(forKey: "homePage") ?? ""
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
+        ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []
         keyboardAuto = defaults.bool(forKey: "keyboardAuto")
         macKeyboardInHeadset = defaults.object(forKey: "macKeyboardInHeadset") as? Bool ?? true
         mode = defaults.string(forKey: "mode").flatMap(Mode.init(rawValue:)) ?? .seated

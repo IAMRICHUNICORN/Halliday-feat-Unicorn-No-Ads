@@ -12,7 +12,7 @@ final class BrowserSettings: VRPanel {
     var onNotice: ((String) -> Void)?
 
     private static let margin: CGFloat = 20
-    private static let width: CGFloat = 340, height: CGFloat = 592
+    private static let width: CGFloat = 340, height: CGFloat = 674
     private var glass: CGRect { CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height) }
 
     init(renderer: Renderer, browser: BrowserWindow) {
@@ -31,6 +31,8 @@ final class BrowserSettings: VRPanel {
         case "identity:mac": setIdentity(false)
         case "ads:block": setAds(true)
         case "ads:allow": setAds(false)
+        case "player:page": browser?.setUsesOwnPlayer(false)
+        case "player:own": browser?.setUsesOwnPlayer(true)
         case "home:start": settings.homePage = ""
         case "home:current":
             if let page = browser?.displayURL, page.hasPrefix("http") { settings.homePage = page } else { onNotice?("Open the page you want as home first") }
@@ -82,6 +84,15 @@ final class BrowserSettings: VRPanel {
         if let site {
             let blocked = AdBlocker.shared.blocks(site)
             y = segmented(ctx, [("ads:block", "Blocked", blocked), ("ads:allow", "Allowed", !blocked)], x: x, y: y, width: w)
+        } else {
+            NightGlass.drawText("Open a page first", at: CGPoint(x: x, y: y), style: .label, width: w)
+            y += 46
+        }
+
+        y = label(ctx, "VR player on this site", x: x, y: y + 6)
+        if let site {
+            let own = browser?.usesOwnPlayer(site) == true
+            y = segmented(ctx, [("player:page", "Page's", !own), ("player:own", "Halliday's", own)], x: x, y: y, width: w)
         } else {
             NightGlass.drawText("Open a page first", at: CGPoint(x: x, y: y), style: .label, width: w)
             y += 46

@@ -14,3 +14,8 @@ assert "AdBlockRules.lists" in blocker and '"$folder/adblock-privacy.json"' in b
 assert "AdBlocker.shared.show(" in browser and "config.userContentController = makeContentController()" in browser
 assert '"ads:allow"' in (root / "app/Sources/Halliday/BrowserSettings.swift").read_text()
 print("ad block wiring ok")
+
+# A site's VR button can open Halliday's player in place of the page's own.
+window = (root / "app/Sources/Halliday/BrowserWindow.swift").read_text()
+assert "usesOwnPlayer(site), tab.bestVideo != nil" in window
+assert '"player:own"' in (root / "app/Sources/Halliday/BrowserSettings.swift").read_text()

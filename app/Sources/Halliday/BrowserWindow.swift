@@ -283,6 +283,26 @@ final class BrowserWindow: NSObject {
         return AdBlockRules.site(url.host)
     }
 
+    /// Sites set to Halliday's player from private tabs: until Halliday quits, written nowhere.
+    private static var privateOwnPlayer: Set<String> = []
+
+    func usesOwnPlayer(_ site: String) -> Bool {
+        Settings.shared.ownPlayerSites.contains(site) || Self.privateOwnPlayer.contains(site)
+    }
+
+    /// Which player the page's VR button opens on the site in view: Halliday's, or the page's own.
+    func setUsesOwnPlayer(_ own: Bool) {
+        guard let tab = active, let site = adSite else { return }
+        if !own {
+            Self.privateOwnPlayer.remove(site)
+            Settings.shared.ownPlayerSites.removeAll { $0 == site }
+        } else if tab.isPrivate {
+            Self.privateOwnPlayer.insert(site)
+        } else if !Settings.shared.ownPlayerSites.contains(site) {
+            Settings.shared.ownPlayerSites.append(site)
+        }
+    }
+
     /// Blocks the page's ads, or lets them through, and loads it again.
     func setBlocksAds(_ blocked: Bool) {
         guard let tab = active, let site = adSite else { return }
@@ -456,6 +476,14 @@ final class BrowserWindow: NSObject {
             let started = (body["state"] as? String) == "start"
             guard started != tab.xrActive else { return }
             if started, tab !== active { select(tab) }
+            // The site is set to Halliday's player: the page's session is ended before it takes
+            // the view, and its video opens here. With no video Halliday can open, the page's runs.
+            if started, let site = adSite, usesOwnPlayer(site), tab.bestVideo != nil {
+                log("[webxr] the page's VR button opens Halliday's player")
+                tab.webView.evaluateJavaScript("window.__halliday && __halliday.end()", completionHandler: nil)
+                watchInVR()
+                return
+            }
             tab.xrActive = started
             log("[webxr] immersive session \(started ? "started" : "ended") on \(tab.webView.url?.host ?? "?")")
             if !started {
