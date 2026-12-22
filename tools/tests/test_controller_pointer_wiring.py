@@ -89,3 +89,6 @@ assert 'mouseOwnershipChanged(false, byDesktopInput: byDesktopInput)' in left
 
 # The trackpad went dead as the browser's virtual display arrived.
 assert 'self.keepLockedCursorInWindow()' in app[app.index('didChangeScreenParametersNotification'):]
+
+# Closing the browser in VR left the mouse with the companion on the Mac.
+assert 'self?.backToHeadset()' in body(app, 'private func closeBrowser(')

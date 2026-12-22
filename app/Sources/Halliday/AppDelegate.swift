@@ -3533,11 +3533,15 @@ if !open, passthroughForVideo {
 
     /// Closes one browser window.
     private func closeBrowser(_ b: BrowserWindow) {
+        let held = pointerLocked
         b.endXR()
         windowManager?.sendBack(CGWindowID(b.window.windowNumber))
         b.window.orderOut(nil)
         browsers.removeAll { $0 === b }
         lastDockClock = 0
+        // With the browser's window gone AppKit hands the keyboard to the next one, the
+        // companion, and that lets go of the mouse: nobody in the headset asked for it.
+        if held { DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.backToHeadset() } } }
     }
 
     /// The dock's Browser button and the B key: the first window, or another one.
