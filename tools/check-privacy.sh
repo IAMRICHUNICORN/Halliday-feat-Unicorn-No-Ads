@@ -6,6 +6,9 @@
 #
 # Allowed, each one started by the user (file, then text the line must contain):
 #   BrowserWindow.swift  URLRequest(url:      WKWebView loads the page the user opened.
+#   WebSoundLoader.swift (the whole file) the video the user opened with "Watch in VR", when the
+#                        Mac's player can't read it from its site: the same address, the page's
+#                        cookies and headers, only while it plays, nothing kept.
 #   MusicPanel.swift     URLSession(configuration: .ephemeral)   the cover art Spotify gives for the
 #                        song playing, from Spotify; no cookies or cache kept.
 #   QuestAppWeb.swift    (the whole file) a Quest app's own web interface, open in a tab: its
@@ -34,6 +37,8 @@ cd "$(dirname "$0")/.."
 allowed() {
     case "$1" in
         app/Sources/Halliday/BrowserWindow.swift:*'URLRequest(url:'*) return 0 ;;
+        # (every line of it: the one video being watched)
+        app/Sources/Halliday/WebSoundLoader.swift:*) return 0 ;;
         app/Sources/Halliday/MusicPanel.swift:*'URLSession(configuration: .ephemeral)'*) return 0 ;;
         # (every line of it: its requests, their tasks, and the app's own downloads)
         app/Sources/Halliday/QuestAppWeb.swift:*) return 0 ;;

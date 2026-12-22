@@ -89,7 +89,8 @@ on your Mac.
   Slovak list, and uBlock Origin's and Brave's lists and scripts (GitHub).
 - **Watch in VR** in a `make UNICORN=1` build fetches the page's video through FFmpeg as well as
   macOS's player, from the same address, with the page's cookies (each to its own domain),
-  referrer and browser name.
+  referrer and browser name. When macOS's player can't read the video from its site, Halliday
+  fetches it itself for the sound, the same way, and keeps nothing.
 - **Websites you open** in the browser see what any browser shows them. By default Halliday's
   browser introduces itself as Safari on an Apple Vision Pro, so VR sites offer their VR mode; you
   can switch it to a Mac in the browser's settings.

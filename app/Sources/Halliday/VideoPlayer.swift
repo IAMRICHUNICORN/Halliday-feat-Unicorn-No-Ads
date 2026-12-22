@@ -21,6 +21,8 @@ final class VideoPlayer {
     private var unicorn: UnicornVideo?
     /// What the web video was opened with, to open another quality of it.
     private var unicornRequest: UnicornRequest?
+    /// Fetches the sound of a web video AVFoundation can't read itself (WebSoundLoader.swift).
+    private var soundLoader: WebSoundLoader?
     private var switchingQuality = false
 #endif
     private var target: MTLTexture?
@@ -407,9 +409,11 @@ final class VideoPlayer {
         var clock: AVAsset?
 #if UNICORN
         var backend: UnicornVideo?
+        var loader: WebSoundLoader?
         var playlist: CGSize?
         // Stopped unless this open hands it to the player.
         defer { if let backend, backend !== unicorn { backend.stop() } }
+        defer { if let loader, loader !== soundLoader { loader.stop() } }
         // A web video is taken whatever its codec and size: it is what stuttered.
         let web = !url.isFileURL
         if let request = UnicornRequest(url: url, headers: headers, cookies: cookies),
@@ -434,8 +438,29 @@ final class VideoPlayer {
                     log("[libav] AVFoundation can't read this web video: \(failure.domain) \(failure.code), under it "
                         + "\(under?.domain ?? "nothing") \(under?.code ?? 0); its sound is \(candidate.soundCodec)")
                 }
+                // FFmpeg hears a sound AVFoundation couldn't get: Halliday fetches the file for it.
+                var fetched: AVURLAsset?
+                if sound.isEmpty, candidate.hasSound {
+                    let own = WebSoundLoader(url: url, headers: headers, cookies: cookies)
+                    let asset = own.asset()
+                    do {
+                        let tracks = try await asset.loadTracks(withMediaType: .audio)
+                        if !tracks.isEmpty {
+                            loader = own
+                            fetched = asset
+                        }
+                    } catch {
+                        log("[sound] fetched by Halliday, still unreadable: \((error as NSError).domain) \((error as NSError).code)")
+                    }
+                    if fetched == nil { own.stop() }
+                }
                 if !sound.isEmpty {
                     clock = source
+                } else if let fetched {
+                    clock = fetched
+                    // The picture's size is the decoder's: AVFoundation can't read the address.
+                    playlist = candidate.size
+                    log("[sound] Halliday fetches this video's sound")
                 } else if let silent = SilentClock.file(seconds: candidate.duration) {
                     // FFmpeg has the picture: a silent sound of the same length keeps time.
                     clock = AVURLAsset(url: silent)
@@ -600,6 +625,7 @@ final class VideoPlayer {
         self.output = output
 #if UNICORN
         unicorn = backend
+        soundLoader = loader
         unicornRequest = backend == nil ? nil : UnicornRequest(url: url, headers: headers, cookies: cookies)
         qualities = backend?.qualities ?? []
         quality = backend.map { Int($0.size.height) } ?? 0
@@ -634,6 +660,8 @@ final class VideoPlayer {
         unicorn?.stop()
         unicorn = nil
         unicornRequest = nil
+        soundLoader?.stop()
+        soundLoader = nil
 #endif
         qualities = []
         quality = 0
