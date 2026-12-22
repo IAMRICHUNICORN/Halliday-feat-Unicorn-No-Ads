@@ -3533,15 +3533,11 @@ if !open, passthroughForVideo {
 
     /// Closes one browser window.
     private func closeBrowser(_ b: BrowserWindow) {
-        let held = pointerLocked
         b.endXR()
         windowManager?.sendBack(CGWindowID(b.window.windowNumber))
         b.window.orderOut(nil)
         browsers.removeAll { $0 === b }
         lastDockClock = 0
-        // With the browser's window gone AppKit hands the keyboard to the next one, the
-        // companion, and that lets go of the mouse: nobody in the headset asked for it.
-        if held { DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.backToHeadset() } } }
     }
 
     /// The dock's Browser button and the B key: the first window, or another one.
@@ -4322,11 +4318,23 @@ if !open, passthroughForVideo {
 
     /// Shows the companion (`activating`: as the key window; without, only put in view).
     func showCompanion(activating: Bool = true) {
+        if activating, onHeadset, !mouseOwner.isOn {
+            pointerEngaged = false
+            setPointerLock(false)
+        }
         let c = companion ?? {
             let c = CompanionWindow()
             c.onFocus = { [weak self] in
                 // Its clicks and typing are the Mac's: the VR pointer lets go of the mouse.
                 guard let self, self.onHeadset, !self.mouseOwner.isOn else { return }
+                // With the mouse locked to the headset nobody can have clicked it: AppKit hands
+                // it the keyboard when another window of Halliday's closes (the browser's), at
+                // a moment of its own. The mouse stays in the headset.
+                if self.pointerLocked {
+                    log("[mouse] the companion was given the keyboard by itself: taken back")
+                    DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.backToHeadset() } }
+                    return
+                }
                 self.pointerEngaged = false
                 self.setPointerLock(false)
             }

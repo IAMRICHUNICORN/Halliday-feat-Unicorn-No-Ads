@@ -90,5 +90,9 @@ assert 'mouseOwnershipChanged(false, byDesktopInput: byDesktopInput)' in left
 # The trackpad went dead as the browser's virtual display arrived.
 assert 'self.keepLockedCursorInWindow()' in app[app.index('didChangeScreenParametersNotification'):]
 
-# Closing the browser in VR left the mouse with the companion on the Mac.
-assert 'self?.backToHeadset()' in body(app, 'private func closeBrowser(')
+# Closing the browser in VR left the mouse with the companion on the Mac: AppKit made it the key
+# window some time later, and that released the lock.
+focus = app[app.index('c.onFocus = {'):app.index('let m = c.model')]
+assert focus.index('if self.pointerLocked {') < focus.index('self.setPointerLock(false)')
+assert 'self?.backToHeadset()' in focus
+assert 'setPointerLock(false)' in body(app, 'func showCompanion(')
