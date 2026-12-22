@@ -13,6 +13,20 @@ enum AdBlockRules {
         return own
     }
 
+    /// A site's name for the list of sites allowed their ads: its host, without "www.".
+    static func site(_ host: String?) -> String? {
+        guard var host = host?.lowercased(), !host.isEmpty else { return nil }
+        if host.hasPrefix("www.") { host.removeFirst(4) }
+        return host
+    }
+
+    /// Whether ads are blocked on a page of `host`.
+    static func blocks(host: String?, on: Bool, allowed: Set<String>) -> Bool {
+        guard on else { return false }
+        guard let site = site(host) else { return true }
+        return !allowed.contains(site)
+    }
+
     static func identifier(_ data: Data) -> String {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325 // FNV-1a
         for byte in data { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }

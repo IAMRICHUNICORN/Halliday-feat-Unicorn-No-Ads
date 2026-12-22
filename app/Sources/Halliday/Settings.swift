@@ -57,6 +57,10 @@ final class Settings {
         didSet { defaults.set(adBlock, forKey: "adBlock"); changed(); adBlockChanged?() }
     }
     var adBlockChanged: (() -> Void)?
+    /// Sites the user let show their ads (the browser's own settings).
+    var adAllowedSites: [String] {
+        didSet { defaults.set(adAllowedSites, forKey: "adAllowedSites"); changed(); adBlockChanged?() }
+    }
 
     /// Pages see an Apple Vision Pro (WebXR sites offer their VR features) or a plain Mac.
     var visionIdentity: Bool {
@@ -304,6 +308,7 @@ final class Settings {
         visionIdentity = defaults.object(forKey: "visionIdentity") as? Bool ?? !CommandLine.arguments.contains("--desktop-identity")
         homePage = defaults.string(forKey: "homePage") ?? ""
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
+        adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         keyboardAuto = defaults.bool(forKey: "keyboardAuto")
         macKeyboardInHeadset = defaults.object(forKey: "macKeyboardInHeadset") as? Bool ?? true
         mode = defaults.string(forKey: "mode").flatMap(Mode.init(rawValue:)) ?? .seated

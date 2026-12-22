@@ -97,8 +97,6 @@ final class BrowserWindow: NSObject {
     private var sizeBeforePresenting: NSSize?
 
     private let messages = ScriptMessageProxy()
-    private lazy var normalScripts = makeContentController()
-    private lazy var privateScripts = makeContentController()
     /// Shared by private tabs; dropped when the last one closes.
     private var privateStore: WKWebsiteDataStore?
 
@@ -177,7 +175,8 @@ final class BrowserWindow: NSObject {
 
     private func makeConfiguration(private isPrivate: Bool) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
-        config.userContentController = isPrivate ? privateScripts : normalScripts
+        // One each: ads are blocked, or not, by the site the tab is on.
+        config.userContentController = makeContentController()
         if isPrivate {
             if privateStore == nil { privateStore = .nonPersistent() }
             config.websiteDataStore = privateStore!
@@ -272,6 +271,19 @@ final class BrowserWindow: NSObject {
     }
 
     /// The active page's address as the address bar shows it ("" for local and blank pages).
+    /// The site of the page in view, for letting it show its ads; nil on Halliday's own pages.
+    var adSite: String? {
+        guard let url = active?.webView.url, url.scheme == "http" || url.scheme == "https" else { return nil }
+        return AdBlockRules.site(url.host)
+    }
+
+    /// Blocks the page's ads, or lets them through, and loads it again.
+    func setBlocksAds(_ blocked: Bool) {
+        guard let tab = active, let site = adSite else { return }
+        AdBlocker.shared.set(blocked: blocked, host: site, isPrivate: tab.isPrivate)
+        tab.webView.reload()
+    }
+
     var displayURL: String {
         active?.webView.url.map { $0.isFileURL || $0.scheme == "about" ? "" : $0.absoluteString } ?? ""
     }
@@ -582,6 +594,9 @@ extension BrowserWindow: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate 
             }
             onChange?()
             return
+        }
+        if navigationAction.targetFrame?.isMainFrame == true {
+            AdBlocker.shared.show(navigationAction.request.url?.host, in: webView.configuration.userContentController)
         }
         decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow)
     }

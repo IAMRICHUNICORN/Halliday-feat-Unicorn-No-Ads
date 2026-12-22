@@ -11,6 +11,10 @@ final class AdBlocker {
 
     /// Each controller with the user scripts it has of its own.
     private let controllers = NSMapTable<WKUserContentController, NSArray>.weakToStrongObjects()
+    /// The site each controller's page is on.
+    private let hosts = NSMapTable<WKUserContentController, NSString>.weakToStrongObjects()
+    /// Sites allowed from private tabs: until Halliday quits, written nowhere.
+    private var allowedPrivately: Set<String> = []
     private var rules: [String: WKContentRuleList] = [:]
     private var loading = false
     private lazy var youtube: WKUserScript? = {
@@ -34,15 +38,48 @@ final class AdBlocker {
         load()
     }
 
-    private func apply() {
-        let on = Settings.shared.adBlock
-        for controller in controllers.keyEnumerator().allObjects.compactMap({ $0 as? WKUserContentController }) {
-            let own = controllers.object(forKey: controller) as? [WKUserScript] ?? []
-            controller.removeAllUserScripts()
-            for script in AdBlockRules.scripts(own, blocker: youtube, on: on) { controller.addUserScript(script) }
-            controller.removeAllContentRuleLists()
-            if on { AdBlockRules.lists.compactMap { rules[$0] }.forEach { controller.add($0) } }
+    private var allowed: Set<String> { allowedPrivately.union(Settings.shared.adAllowedSites) }
+
+    func blocks(_ host: String?) -> Bool {
+        AdBlockRules.blocks(host: host, on: Settings.shared.adBlock, allowed: allowed)
+    }
+
+    /// Before a page of `host` loads in the controller's tab.
+    func show(_ host: String?, in controller: WKUserContentController) {
+        let site = AdBlockRules.site(host) ?? ""
+        guard hosts.object(forKey: controller) as String? != site else { return }
+        hosts.setObject(site as NSString, forKey: controller)
+        apply(controller)
+    }
+
+    /// Lets `host` show its ads, or blocks them there again (which turns blocking on).
+    func set(blocked: Bool, host: String, isPrivate: Bool) {
+        guard let site = AdBlockRules.site(host) else { return }
+        if blocked {
+            allowedPrivately.remove(site)
+            Settings.shared.adAllowedSites.removeAll { $0 == site }
+            if !Settings.shared.adBlock { Settings.shared.adBlock = true }
+        } else if isPrivate {
+            allowedPrivately.insert(site)
+        } else if !Settings.shared.adAllowedSites.contains(site) {
+            Settings.shared.adAllowedSites.append(site)
         }
+        apply()
+    }
+
+    private func apply() {
+        for controller in controllers.keyEnumerator().allObjects.compactMap({ $0 as? WKUserContentController }) {
+            apply(controller)
+        }
+    }
+
+    private func apply(_ controller: WKUserContentController) {
+        let on = blocks(hosts.object(forKey: controller) as String?)
+        let own = controllers.object(forKey: controller) as? [WKUserScript] ?? []
+        controller.removeAllUserScripts()
+        for script in AdBlockRules.scripts(own, blocker: youtube, on: on) { controller.addUserScript(script) }
+        controller.removeAllContentRuleLists()
+        if on { AdBlockRules.lists.compactMap { rules[$0] }.forEach { controller.add($0) } }
     }
 
     private func load() {

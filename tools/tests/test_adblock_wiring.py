@@ -10,4 +10,7 @@ blocker = (root / "app/Sources/Halliday/AdBlocker.swift").read_text()
 build = (root / "tools/build-adblock.sh").read_text()
 assert 'forResource: "youtube"' in blocker and '"$folder/youtube.js"' in build
 assert "AdBlockRules.lists" in blocker and '"$folder/adblock-privacy.json"' in build
+# Blocking took a page's content with its ads: each site can be let through, by its own tab.
+assert "AdBlocker.shared.show(" in browser and "config.userContentController = makeContentController()" in browser
+assert '"ads:allow"' in (root / "app/Sources/Halliday/BrowserSettings.swift").read_text()
 print("ad block wiring ok")

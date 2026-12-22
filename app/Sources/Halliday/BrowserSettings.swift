@@ -12,7 +12,7 @@ final class BrowserSettings: VRPanel {
     var onNotice: ((String) -> Void)?
 
     private static let margin: CGFloat = 20
-    private static let width: CGFloat = 340, height: CGFloat = 510
+    private static let width: CGFloat = 340, height: CGFloat = 592
     private var glass: CGRect { CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height) }
 
     init(renderer: Renderer, browser: BrowserWindow) {
@@ -29,6 +29,8 @@ final class BrowserSettings: VRPanel {
         case "close": onClose?()
         case "identity:vision": setIdentity(true)
         case "identity:mac": setIdentity(false)
+        case "ads:block": setAds(true)
+        case "ads:allow": setAds(false)
         case "home:start": settings.homePage = ""
         case "home:current":
             if let page = browser?.displayURL, page.hasPrefix("http") { settings.homePage = page } else { onNotice?("Open the page you want as home first") }
@@ -46,6 +48,12 @@ final class BrowserSettings: VRPanel {
             }
         }
         setNeedsDisplay()
+    }
+
+    private func setAds(_ blocked: Bool) {
+        guard let site = browser?.adSite, AdBlocker.shared.blocks(site) != blocked else { return }
+        browser?.setBlocksAds(blocked)
+        onNotice?(blocked ? "Ads are blocked on \(site) again" : "\(site) may show its ads")
     }
 
     private func setIdentity(_ vision: Bool) {
@@ -68,6 +76,16 @@ final class BrowserSettings: VRPanel {
 
         y = label(ctx, "Sites see", x: x, y: y)
         y = segmented(ctx, [("identity:vision", "Vision Pro", settings.visionIdentity), ("identity:mac", "Mac", !settings.visionIdentity)], x: x, y: y, width: w)
+
+        let site = browser?.adSite
+        y = label(ctx, "Ads on this site", x: x, y: y + 6)
+        if let site {
+            let blocked = AdBlocker.shared.blocks(site)
+            y = segmented(ctx, [("ads:block", "Blocked", blocked), ("ads:allow", "Allowed", !blocked)], x: x, y: y, width: w)
+        } else {
+            NightGlass.drawText("Open a page first", at: CGPoint(x: x, y: y), style: .label, width: w)
+            y += 46
+        }
 
         y = label(ctx, "Home page", x: x, y: y + 6)
         let home = settings.homePage.isEmpty ? "Halliday's start page" : (URL(string: settings.homePage)?.host ?? settings.homePage)
