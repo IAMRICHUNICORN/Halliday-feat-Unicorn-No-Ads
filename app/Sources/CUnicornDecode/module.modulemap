@@ -1,0 +1,4 @@
+module CUnicornDecode {
+    header "unicorn_decode.h"
+    export *
+}

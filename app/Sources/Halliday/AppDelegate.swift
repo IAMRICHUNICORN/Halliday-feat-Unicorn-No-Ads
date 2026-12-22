@@ -4454,6 +4454,8 @@ if !open, passthroughForVideo {
     private func companionStatus() -> CompanionStatus {
         var s = CompanionStatus()
         s.onHeadset = onHeadset
+        s.headset = HeadsetStatusLine.text(onHeadset: onHeadset, displayPresent: headsetDisplayNow != nil,
+            usbConnected: usb?.headset.linkState == .connected, link: usb?.headset.linkState.description)
         s.displayHz = Self.selectedHeadsetRefreshRate(onHeadset: onHeadset,
             screenPresent: headsetDisplayNow != nil, appliedHz: headsetHz,
             switching: refreshSwitchTask != nil)

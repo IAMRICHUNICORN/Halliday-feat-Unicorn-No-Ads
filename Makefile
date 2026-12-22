@@ -63,15 +63,31 @@ $(SPARKLE): tools/fetch-sparkle.sh
 # it when it can't be fetched (the adapter then says it needs it); `make release` refuses.
 ADAPTER_FW := reference/adapter-firmware
 
+# `make UNICORN=1`: AV1 and wide H.264 through Homebrew's FFmpeg (brew install ffmpeg). A personal
+# development build only: the FFmpeg libraries are not put in the bundle, so not for `make release`.
+UNICORN ?= 0
+UNICORN_FLAG := $(BUILD)/unicorn-$(UNICORN).flag
+$(UNICORN_FLAG):
+	@mkdir -p $(BUILD) && rm -f $(BUILD)/unicorn-*.flag && touch $@
+ifeq ($(UNICORN),1)
+FFMPEG_PREFIX := $(shell brew --prefix ffmpeg)
+UNICORN_OBJ   := $(BUILD)/unicorn_decode.o
+UNICORN_FLAGS := -D UNICORN -I app/Sources/CUnicornDecode -L $(FFMPEG_PREFIX)/lib -lavformat -lavcodec -lavutil -lswscale $(UNICORN_OBJ)
+$(UNICORN_OBJ): app/Sources/CUnicornDecode/unicorn_decode.c app/Sources/CUnicornDecode/unicorn_decode.h
+	@mkdir -p $(BUILD)
+	clang -O3 -Wall -target $(TARGET) -I$(FFMPEG_PREFIX)/include -c $< -o $@
+endif
+
 # The app finds Sparkle in its bundle's Frameworks; build/halliday run alone (make smoke, make run)
 # in reference/sparkle.
-$(BUILD)/halliday: $(SWIFT_SRCS) $(CORE_LIB) $(SPARKLE) core/halliday-core/include/halliday_core.h app/Sources/CHallidayCore/module.modulemap app/Sources/CVirtualDisplay/CGVirtualDisplay.h
+$(BUILD)/halliday: $(SWIFT_SRCS) $(CORE_LIB) $(SPARKLE) core/halliday-core/include/halliday_core.h app/Sources/CHallidayCore/module.modulemap app/Sources/CVirtualDisplay/CGVirtualDisplay.h $(UNICORN_FLAG) $(UNICORN_OBJ)
 	@mkdir -p $(BUILD)
 	swiftc $(SWIFTFLAGS) -swift-version 6 -target $(TARGET) \
 		-I app/Sources/CHallidayCore -I app/Sources/CVirtualDisplay -L core/target/release \
 		-F reference/sparkle -framework Sparkle \
 		-Xlinker -rpath -Xlinker @executable_path/../Frameworks -Xlinker -rpath -Xlinker @executable_path/../reference/sparkle \
 		-framework AppKit -framework Metal -framework QuartzCore -framework ScreenCaptureKit -framework CoreMedia -framework CoreVideo -framework ApplicationServices -framework WebKit -framework AVFoundation -framework CoreGraphics -framework IOKit -framework CoreFoundation -framework Security \
+		$(UNICORN_FLAGS) \
 		$(SWIFT_SRCS) -o $@
 
 $(APP): $(BUILD)/halliday $(VRCLIENT) LICENSE THIRD-PARTY.md tools/collect-licenses.sh app/Info.plist app/Resources/webxr-bridge.js app/Resources/video-finder.js app/Resources/AppIcon.icns app/Halliday-dev.entitlements docs/extensions.md $(wildcard extensions/example/*) $(wildcard app/Resources/fsr1/*) $(wildcard app/Resources/amd-optical-flow/*) $(wildcard app/Resources/spacewarp/*) $(QUEST_RUNTIME_SOURCES)

@@ -16,6 +16,10 @@ final class VideoPlayer {
     private var textureCache: CVMetalTextureCache?
     private(set) var player: AVPlayer?
     private var output: AVPlayerItemVideoOutput?
+#if UNICORN
+    /// Set while FFmpeg decodes the picture (AV1, H.264 wider than 4096); `output` is then unused.
+    private var unicorn: UnicornVideo?
+#endif
     private var target: MTLTexture?
     private var screen: QuadLayer?
     private(set) var url: URL?
@@ -352,8 +356,27 @@ final class VideoPlayer {
         // as `hvc1` as it is played, the file untouched (RelabeledVideo.swift); a codec the Mac
         // has no decoder for (AV1 before the M3, VP9, 10-bit H.264…) is converted once through
         // ffmpeg, and the copy played (VideoConversion.swift).
+        // AV1 and very wide H.264 go to FFmpeg, ahead of the conversion below. It needs a sound
+        // track for the clock; without one AVFoundation's path is taken.
+        var clock: AVAsset?
+#if UNICORN
+        var backend: UnicornVideo?
+        // Stopped unless this open hands it to the player.
+        defer { if let backend, backend !== unicorn { backend.stop() } }
+        let picture = url
+        if url.isFileURL, let candidate = await Task.detached(priority: .userInitiated, operation: { UnicornVideo(url: picture, force: false) }).value {
+            backend = candidate
+            guard openCount == opening else { return }
+            clock = await Self.soundOnly(url)
+            guard openCount == opening else { return }
+            if clock == nil {
+                candidate.stop()
+                backend = nil
+            }
+        }
+#endif
         var relabeled: RelabeledVideo?
-        if url.isFileURL, !(await VideoConversion.decodable(url)) {
+        if clock == nil, url.isFileURL, !(await VideoConversion.decodable(url)) {
             let name = original.deletingPathExtension().lastPathComponent
             let file = url
             relabeled = await Task.detached(priority: .userInitiated) { RelabeledVideo.relabeled(file) }.value
@@ -424,7 +447,7 @@ final class VideoPlayer {
             return
         }
 
-        let item = AVPlayerItem(asset: asset)
+        let item = AVPlayerItem(asset: clock ?? asset)
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: [
                 kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
@@ -432,10 +455,10 @@ final class VideoPlayer {
             ],
             kCVPixelBufferMetalCompatibilityKey as String: true,
         ])
-        item.add(output)
+        if clock == nil { item.add(output) }
         // Subtitles come to Halliday as text (it draws them in VR), off until asked for.
-        audible = try? await asset.loadMediaSelectionGroup(for: .audible)
-        legible = try? await asset.loadMediaSelectionGroup(for: .legible)
+        audible = try? await (clock ?? asset).loadMediaSelectionGroup(for: .audible)
+        legible = try? await (clock ?? asset).loadMediaSelectionGroup(for: .legible)
         legibleOptions = legible?.options.filter { !$0.hasMediaCharacteristic(.containsOnlyForcedSubtitles) } ?? []
         let receiver = LegibleReceiver { [weak self] text in
             guard let self, subtitleChoice >= 1, subtitleChoice <= legibleOptions.count else { return }
@@ -477,6 +500,10 @@ final class VideoPlayer {
         if let legible { item.select(nil, in: legible) }
         self.player = player
         self.output = output
+#if UNICORN
+        unicorn = backend
+        if backend != nil { log("[video] decoding with FFmpeg/libav") }
+#endif
         self.url = url
         onOpenChange?(true)
         place(facing: head)
@@ -501,6 +528,10 @@ final class VideoPlayer {
         player?.pause()
         player = nil
         output = nil
+#if UNICORN
+        unicorn?.stop()
+        unicorn = nil
+#endif
         item = nil
         audible = nil
         legible = nil
@@ -594,11 +625,7 @@ final class VideoPlayer {
     /// Converts the newest decoded frame into `target` (called before each rendered frame).
     private func update(_ cb: MTLCommandBuffer) {
         tickSubtitles()
-        guard let output, let player, let cache = textureCache else { return }
-        let time = output.itemTime(forHostTime: CACurrentMediaTime())
-        guard output.hasNewPixelBuffer(forItemTime: time),
-              let pixels = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) else { return }
-        _ = player
+        guard let pixels = nextPicture(), let cache = textureCache else { return }
         let w = CVPixelBufferGetWidth(pixels), h = CVPixelBufferGetHeight(pixels)
         let tenBit = CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
             || CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_420YpCbCr10BiPlanarFullRange
@@ -648,6 +675,30 @@ final class VideoPlayer {
 
         if flat { screen?.texture = target } else { updateSphere() }
     }
+
+    /// The picture to show now, if there is a new one.
+    private func nextPicture() -> CVPixelBuffer? {
+#if UNICORN
+        if let unicorn { return player.flatMap { unicorn.frame(at: $0.currentTime().seconds) } }
+#endif
+        guard let output, player != nil else { return nil }
+        let time = output.itemTime(forHostTime: CACurrentMediaTime())
+        guard output.hasNewPixelBuffer(forItemTime: time) else { return nil }
+        return output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil)
+    }
+
+#if UNICORN
+    /// The file's first sound track alone, so that AVPlayer doesn't decode the picture too.
+    private static func soundOnly(_ url: URL) async -> AVAsset? {
+        let source = AVURLAsset(url: url)
+        guard let audio = try? await source.loadTracks(withMediaType: .audio).first,
+              let range = try? await audio.load(.timeRange) else { return nil }
+        let composition = AVMutableComposition()
+        guard let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid),
+              (try? track.insertTimeRange(range, of: audio, at: range.start)) != nil else { return nil }
+        return composition
+    }
+#endif
 
     // --- Format ---
 

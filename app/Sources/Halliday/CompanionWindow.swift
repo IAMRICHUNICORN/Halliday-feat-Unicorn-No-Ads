@@ -364,12 +364,12 @@ func nativeOpenXRSnapshotView() -> some View {
 private struct CompanionView: View {
     @ObservedObject var model: CompanionModel
     /// Debug: --companion-section NAME opens on that section.
-    @State private var section: Section? = {
+    @ViewState private var section: Section? = {
         let a = CommandLine.arguments
         return a.firstIndex(of: "--companion-section").flatMap { $0 + 1 < a.count ? Section(rawValue: a[$0 + 1]) : nil } ?? .overview
     }()
-    @State private var dropping = false
-    @State private var quitting = false
+    @ViewState private var dropping = false
+    @ViewState private var quitting = false
     @ObservedObject private var setup = Setup.shared
 
     init(model: CompanionModel, initialSection: Section? = nil) {
@@ -479,7 +479,7 @@ private struct CompanionView: View {
 /// page how far it is scrolled, the strip is always there.
 private struct TitleBarBacking: ViewModifier {
     let page: Section
-    @State private var scrolled = false
+    @ViewState private var scrolled = false
 
     /// The strip shows from the first points of scroll (`offset`: how far the page's top is
     /// above its resting place; negative while it bounces at the top).
@@ -706,9 +706,9 @@ private struct OverviewPane: View {
 /// What Halliday's logs keep (`LogPrivacy`): whether they are written at all, and whether apps
 /// are named in them or only by pseudonym.
 private struct LogsCard: View {
-    @State private var keep = LogPrivacy.logsOn
-    @State private var pseudonyms = LogPrivacy.pseudonyms
-    @State private var confirmingOff = false
+    @ViewState private var keep = LogPrivacy.logsOn
+    @ViewState private var pseudonyms = LogPrivacy.pseudonyms
+    @ViewState private var confirmingOff = false
     var body: some View {
         CompanionCard(title: "Logs") {
             Toggle(isOn: Binding(get: { keep }, set: { on in if on { keep = true; LogPrivacy.setLogsOn(true) } else { confirmingOff = true } })) {
@@ -882,8 +882,8 @@ private struct SpacePane: View {
 
 private struct AppsPane: View {
     @ObservedObject var model: CompanionModel
-    @State private var removing: QuestApp?
-    @State private var editing: QuestApp?
+    @ViewState private var removing: QuestApp?
+    @ViewState private var editing: QuestApp?
     var body: some View {
         CompanionCard(title: "Install") {
             HStack(spacing: 14) {
@@ -1095,8 +1095,8 @@ private struct EditedApp: Identifiable {
 private struct AppSettingsSheet: View {
     let app: QuestApp
     let done: () -> Void
-    @State private var text = ""
-    @State private var problem: String?
+    @ViewState private var text = ""
+    @ViewState private var problem: String?
     private var file: URL { app.folder.appendingPathComponent("settings.json") }
 
     var body: some View {
@@ -1421,3 +1421,5 @@ struct ReleaseNotesView: View {
         .textSelection(.enabled)
     }
 }
+
+typealias ViewState<Value> = SwiftUI.State<Value>

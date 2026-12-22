@@ -161,9 +161,9 @@ extension CompanionModel {
 
 struct ExtensionsPane: View {
     @ObservedObject var model: CompanionModel
-    @State private var removing: CompanionExtension?
-    @State private var guide = false
-    @State private var link = ""
+    @ViewState private var removing: CompanionExtension?
+    @ViewState private var guide = false
+    @ViewState private var link = ""
 
     private func get() {
         let text = link
