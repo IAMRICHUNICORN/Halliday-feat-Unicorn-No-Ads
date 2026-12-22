@@ -99,6 +99,7 @@ $(APP): $(BUILD)/halliday $(VRCLIENT) LICENSE THIRD-PARTY.md tools/collect-licen
 	cp -R app/Resources/amd-optical-flow app/Resources/spacewarp $(APP)/Contents/Resources/
 	@# The extensions guide and example, for the companion (docs/extensions.md).
 	cp docs/extensions.md $(APP)/Contents/Resources/extensions.md
+	tools/build-adblock.sh $(APP)/Contents/Resources/adblock.json || echo "warning: no ad blocking rules; building without them"
 	rm -rf $(APP)/Contents/Resources/extension-example && cp -R extensions/example $(APP)/Contents/Resources/extension-example
 	cp $(VRCLIENT) $(APP)/Contents/Resources/vrclient_x64.dll
 	@# Quest apps' runtime (Klepton's runner, the OpenXR runtime, MoltenVK, ANGLE), when `make klepton`
@@ -124,6 +125,9 @@ $(APP): $(BUILD)/halliday $(VRCLIENT) LICENSE THIRD-PARTY.md tools/collect-licen
 	codesign --force --options runtime --entitlements app/Halliday-dev.entitlements --sign "$(SIGN_ID)" "$(APP)"
 
 app: $(APP)
+
+# The ad blocking rules are made with the bundle.
+$(APP): tools/build-adblock.sh tools/adblock-rules/src/main.rs tools/adblock-rules/scriptlets.mjs
 
 run: $(BUILD)/halliday
 	$(BUILD)/halliday $(ARGS)

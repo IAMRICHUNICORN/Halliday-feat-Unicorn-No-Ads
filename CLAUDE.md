@@ -824,6 +824,13 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
 - `BrowserHistory.swift`: visited pages and bookmarks (JSON in Application Support/Halliday;
   never private tabs), suggestions and the start page's and the history page's HTML (`halliday://history`, `halliday://start`
   links between them, handled in `BrowserWindow`'s navigation policy; ⌘Y).
+- Ad blocking (`AdBlocker.swift`): `tools/build-adblock.sh` makes, from EasyList, the Czech and
+  Slovak list, uBlock Origin's and Brave's lists, `Resources/adblock.json`, from EasyPrivacy
+  `adblock-privacy.json` (two lists: WebKit takes 150 000 rules a list), and `youtube.js`, the
+  lists' scriptlets for YouTube (`tools/adblock-rules`, adblock-rust; needs node; the
+  scriptlets' code pinned to a commit), which runs in the page before its scripts. uBlock's code
+  is GPL-3.0: fetched, never committed, and not for a release as it is (THIRD-PARTY.md). On by
+  default (`Settings.adBlock`, the companion's Browser section). Test: `tools/test-adblock.sh`.
 - Several browser windows can be open (`AppDelegate.browsers`, at most four; `browser` is the
   current one). Each has its own `BrowserBar` (`browserBars`) and can show `BrowserSettings` beside it.
 - The dock and the keyboard follow the user lazily (`AppDelegate.follow`: their offset from the

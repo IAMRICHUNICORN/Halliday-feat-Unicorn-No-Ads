@@ -171,6 +171,7 @@ final class BrowserWindow: NSObject {
             c.addUserScript(WKUserScript(source: s, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
         }
         c.add(messages, name: "halliday")
+        AdBlocker.shared.attach(c)
         return c
     }
 

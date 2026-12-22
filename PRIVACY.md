@@ -82,6 +82,11 @@ Some things you do in Halliday reach other services. Halliday doesn't add anythi
 them. What those services do with what they receive is set by them, as it would be from any app
 on your Mac.
 
+- **Ad blocking** in the browser works from rules inside the app; the app downloads no filter
+  lists. On YouTube, scripts from uBlock Origin's and Brave's lists, built into the app, change
+  the page's own requests and answers to take the ads out; they send nothing anywhere else.
+  Building Halliday from source downloads EasyList and EasyPrivacy (easylist.to), the Czech and
+  Slovak list, and uBlock Origin's and Brave's lists and scripts (GitHub).
 - **Websites you open** in the browser see what any browser shows them. By default Halliday's
   browser introduces itself as Safari on an Apple Vision Pro, so VR sites offer their VR mode; you
   can switch it to a Mac in the browser's settings.

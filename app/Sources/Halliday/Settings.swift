@@ -52,6 +52,12 @@ final class Settings {
         didSet { defaults.set(pointerSpeed, forKey: "pointerSpeed"); changed() }
     }
 
+    /// The browser blocks ads and trackers (AdBlocker).
+    var adBlock: Bool {
+        didSet { defaults.set(adBlock, forKey: "adBlock"); changed(); adBlockChanged?() }
+    }
+    var adBlockChanged: (() -> Void)?
+
     /// Pages see an Apple Vision Pro (WebXR sites offer their VR features) or a plain Mac.
     var visionIdentity: Bool {
         didSet { defaults.set(visionIdentity, forKey: "visionIdentity"); changed() }
@@ -297,6 +303,7 @@ final class Settings {
         pointerSpeed = min(max(defaults.object(forKey: "pointerSpeed") as? Float ?? 1, Self.pointerSpeedRange.lowerBound), Self.pointerSpeedRange.upperBound)
         visionIdentity = defaults.object(forKey: "visionIdentity") as? Bool ?? !CommandLine.arguments.contains("--desktop-identity")
         homePage = defaults.string(forKey: "homePage") ?? ""
+        adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         keyboardAuto = defaults.bool(forKey: "keyboardAuto")
         macKeyboardInHeadset = defaults.object(forKey: "macKeyboardInHeadset") as? Bool ?? true
         mode = defaults.string(forKey: "mode").flatMap(Mode.init(rawValue:)) ?? .seated

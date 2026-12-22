@@ -1,0 +1,13 @@
+"""The browser's content controllers get the ad blocker, and the app's build makes the rules."""
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+browser = (root / "app/Sources/Halliday/BrowserWindow.swift").read_text()
+body = browser.split("private func makeContentController()", 1)[1].split("\n    private func ", 1)[0]
+assert "AdBlocker.shared.attach(c)" in body
+assert "tools/build-adblock.sh $(APP)/Contents/Resources/adblock.json" in (root / "Makefile").read_text()
+blocker = (root / "app/Sources/Halliday/AdBlocker.swift").read_text()
+build = (root / "tools/build-adblock.sh").read_text()
+assert 'forResource: "youtube"' in blocker and '"$folder/youtube.js"' in build
+assert "AdBlockRules.lists" in blocker and '"$folder/adblock-privacy.json"' in build
+print("ad block wiring ok")

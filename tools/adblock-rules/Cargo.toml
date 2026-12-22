@@ -1,0 +1,13 @@
+# Build tool, not part of the app: EasyList-style filter lists to WebKit content blocker JSON,
+# with Brave's adblock-rust (MPL-2.0). Its own workspace.
+[workspace]
+
+[package]
+name = "adblock-rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+adblock = { version = "0.14", features = ["content-blocking"] }
+serde_json = "1"

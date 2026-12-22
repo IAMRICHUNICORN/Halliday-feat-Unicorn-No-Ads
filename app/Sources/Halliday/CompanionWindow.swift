@@ -950,6 +950,7 @@ private struct BrowserPane: View {
     @ObservedObject var model: CompanionModel
     var body: some View {
         CompanionCard(title: "Pages") {
+            Toggle("Block ads and trackers (reload the page to apply)", isOn: model.setting(\.adBlock))
             Toggle("Pages see an Apple Vision Pro (VR sites offer their VR features)", isOn: model.setting(\.visionIdentity))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Home page")

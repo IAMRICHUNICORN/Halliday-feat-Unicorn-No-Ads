@@ -20,3 +20,6 @@ __pycache__/
 
 # A machine's own working notes for Claude Code (CLAUDE.md is the public one)
 /CLAUDE.local.md
+
+# The ad blocking rules converter's build
+/tools/adblock-rules/target/
