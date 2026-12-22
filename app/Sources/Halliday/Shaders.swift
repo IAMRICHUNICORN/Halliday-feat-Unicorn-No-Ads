@@ -940,12 +940,18 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
         color = page;
     } else if (video) {
         float3 v = (u.videoFromWorld * float4(d, 0.0)).xyz;
-        // Zoom: the picture is scaled as a flat one would be (tangents from the video's middle),
-        // so straight lines stay straight; scaling the angles bent them. The middle of a 180°
-        // picture grows or shrinks and its edge stays at the edge: no black rim.
+        // Zoom: the viewer steps back from the middle of the picture's sphere (forward, zoomed
+        // in), as HereSphere does it, so faces keep their shape: scaling the flat picture
+        // stretched them off the middle, scaling the angles bent the edges more. Zoomed out, a
+        // 180° picture ends short of the sides.
         float zoom = max(u.videoParams.w, 0.1);
         bool beyond = false;
-        if (abs(zoom - 1.0) > 0.001) v = normalize(float3(v.xy / zoom, v.z));
+        if (abs(zoom - 1.0) > 0.001) {
+            float back = 1.0 / zoom - 1.0;
+            float ahead = back * v.z;
+            float t = -ahead + sqrt(max(ahead * ahead + 1.0 - back * back, 0.0));
+            v = normalize(float3(0.0, 0.0, back) + t * v);
+        }
         // Depth: the left eye looks a little to the right in the picture and the right eye to
         // the left, so each sees it moved away from the other and it seems farther.
         if (u.videoParams.y > 0.5 && u.videoView.x < 0.5 && u.videoView.w != 0.0) {

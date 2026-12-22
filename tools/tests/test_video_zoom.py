@@ -1,25 +1,31 @@
-"""Zoomed out, a video's straight lines bent: the angles were scaled, not the picture."""
-from math import sqrt
+"""Zoomed out, a video bent its edges (scaled angles), then stretched faces (a scaled flat
+picture): the viewer now steps back inside the sphere."""
+from math import atan2, cos, degrees, pi, radians, sin, sqrt
 from pathlib import Path
 
 source = (Path(__file__).resolve().parents[2] / "app/Sources/Halliday/Shaders.swift").read_text()
-assert "v = normalize(float3(v.xy / zoom, v.z));" in source
-
+assert "float back = 1.0 / zoom - 1.0;" in source
+assert "v = normalize(float3(0.0, 0.0, back) + t * v);" in source
 assert source.count("u.videoTilt * float4(v") == 1, "the tilt turns the picture once"
 
 
-def mapped(v, zoom):
-    x, y, z = v[0] / zoom, v[1] / zoom, v[2]
-    n = sqrt(x * x + y * y + z * z)
-    return (x / n, y / n, z / n)
+def sampled(angle, zoom):
+    """The angle of the video seen at `angle` from its middle (the shader's arithmetic)."""
+    back = 1 / zoom - 1
+    x, z = sin(angle), -cos(angle)
+    ahead = back * z
+    t = -ahead + sqrt(ahead * ahead + 1 - back * back)
+    return atan2(t * x, -(back + t * z))
 
 
-def volume(a, b, c):
-    return (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
-            + a[2] * (b[0] * c[1] - b[1] * c[0]))
+def stretch(angle, zoom, h=1e-5):
+    """How much longer than wide a small round thing at `angle` of the view comes out."""
+    radial = 2 * h / (sampled(angle + h, zoom) - sampled(angle - h, zoom))
+    across = sin(angle) / sin(sampled(angle, zoom))
+    return radial / across
 
 
-# Three directions on one straight line stay on one.
-line = [(x, 0.4, -1.0) for x in (-1.5, 0.2, 2.0)]
-assert abs(volume(*[mapped(v, 0.7) for v in line])) < 1e-12
-print("video zoom ok")
+assert abs(sampled(radians(1), 0.7) - radians(1) / 0.7) < 1e-4, "the middle is 70 %"
+for a in (10, 20, 30, 45):
+    assert abs(stretch(radians(a), 0.7) - 1) < 0.05, (a, stretch(radians(a), 0.7))
+print("video zoom ok: picture ends %.0f degrees to the side at 70 %%" % degrees(atan2(1, 1 / 0.7 - 1)))
