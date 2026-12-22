@@ -171,6 +171,13 @@ final class VideoPlayer {
         if let screen { screen.width = 4 * zoom } else { updateSphere() }
     }
 
+    /// How far a 3D video around the viewer seems (VideoDepth.swift); 0 as filmed.
+    private(set) var depth: Float = 0
+    func deepen(by steps: Int) {
+        depth = VideoDepth.stepped(depth, by: steps)
+        updateSphere()
+    }
+
     /// Turns where the viewer's "straight ahead" looks in a video around them (radians: `yaw`
     /// to the right, `pitch` up), so a comfortable head looks at the part worth seeing. A
     /// recenter puts it back on the video's middle.
@@ -611,6 +618,7 @@ final class VideoPlayer {
         }
         player.volume = max(0, min(1, volume))
         zoom = 1
+        depth = 0
         // A file that says it is made for passthrough starts keyed on green, the usual backdrop.
         let said = (nameHint ?? url.lastPathComponent).lowercased()
         // (A file that says "alpha" carries a mask; which half it is in is tried by hand.)
@@ -752,6 +760,7 @@ final class VideoPlayer {
         renderer.videoSphere = VideoSphere(texture: target, projection: format.projection, stereo: format.stereo,
                                            fisheyeFovDeg: format.fisheye_fov_deg, orientation: sphereOrientation,
                                            tilt: simd_quatf(angle: tiltYaw, axis: [0, 1, 0]) * simd_quatf(angle: tiltPitch, axis: [1, 0, 0]), zoom: zoom,
+                                           depth: depth,
                                            key: backdrop == .auto ? SIMD4(found?.color ?? .zero, 6) : backdrop.key,
                                            keyFit: backdrop == .auto ? SIMD4(found?.near ?? 0, found?.far ?? 0, found?.luma ?? 1, 0) : .zero)
     }

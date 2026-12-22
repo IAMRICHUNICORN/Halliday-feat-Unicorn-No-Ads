@@ -951,6 +951,12 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
             float2 side = v.xy / max(length(v.xy), 1e-6);
             v = float3(side * sin(away), -cos(away));
         }
+        // Depth: the left eye looks a little to the right in the picture and the right eye to
+        // the left, so each sees it moved away from the other and it seems farther.
+        if (u.videoParams.y > 0.5 && u.videoView.x < 0.5 && u.videoView.w != 0.0) {
+            float turn = eye < 0.5 ? u.videoView.w : -u.videoView.w;
+            v = float3(v.x * cos(turn) - v.z * sin(turn), v.y, v.z * cos(turn) + v.x * sin(turn));
+        }
         v = (u.videoTilt * float4(v, 0.0)).xyz;
         int kind = int(u.videoParams.x + 0.5);
         float2 uv;

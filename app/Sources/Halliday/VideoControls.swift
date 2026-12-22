@@ -120,7 +120,7 @@ final class VideoControls: VRPanel {
         if pressed != "seek" { scrub = nil }
         model = Model(title: video.title, time: Int(scrub ?? video.time),
                       duration: Int(video.duration), playing: video.isPlaying, volume: Settings.shared.volume, viewOpen: viewOpen,
-                      viewChanged: abs(video.zoom - 1) > 0.01 || video.backdrop != .off, hasNext: hasNext)
+                      viewChanged: abs(video.zoom - 1) > 0.01 || video.depth != 0 || video.backdrop != .off, hasNext: hasNext)
     }
 
     /// Whether the folder has a video after this one (looked up once per video).
@@ -146,6 +146,8 @@ final class VideoControls: VRPanel {
         case "view": viewOpen.toggle()
         case "zoomOut": video.zoom(by: -0.1)
         case "zoomIn": video.zoom(by: 0.1)
+        case "depthLess": video.deepen(by: -1)
+        case "depthMore": video.deepen(by: 1)
         case "backdrop":
             video.cycleBackdrop()
             onInfo?(video.backdrop == .off ? "Passthrough video: off"
@@ -250,6 +252,8 @@ final class VideoViewPanel: VRPanel {
 
     private struct Model: Equatable {
         var zoom = 100
+        /// A 3D video around the viewer: how far it is pushed (nil: nothing to push).
+        var depth: Float?
         var backdrop: VideoPlayer.Backdrop?
         var projection = "", stereo = ""
         var subtitles: String?, audio: String?
@@ -288,7 +292,9 @@ final class VideoViewPanel: VRPanel {
 
     func refresh() {
         guard let video else { return }
-        model = Model(zoom: Int((video.zoom * 100).rounded()), backdrop: video.format.projection == 3 ? nil : video.backdrop,
+        model = Model(zoom: Int((video.zoom * 100).rounded()),
+                      depth: video.format.stereo != 0 && video.format.projection != 3 ? video.depth : nil,
+                      backdrop: video.format.projection == 3 ? nil : video.backdrop,
                       projection: VideoPlayer.projectionName(video.format.projection),
                       stereo: ["2D", "3D side by side", "3D top/bottom"][Int(max(0, min(2, video.format.stereo)))],
                       subtitles: video.hasSubtitles ? video.subtitleName : nil, audio: video.audioTrackCount > 1 ? video.audioTrackName : nil,
@@ -323,6 +329,16 @@ final class VideoViewPanel: VRPanel {
                             color: model.zoom == 100 ? NightGlass.secondary : NightGlass.text, tabular: true)
         iconButton(ctx, "zoomIn", "plus.magnifyingglass", CGRect(x: x + 94, y: y, width: 44, height: 44), symbolSize: 15)
         x += 150
+        // Depth of a 3D video: nearer, how much, farther.
+        if let depth = model.depth {
+            iconButton(ctx, "depthLess", "minus", CGRect(x: x, y: y, width: 44, height: 44), symbolSize: 14)
+            let text = VideoDepth.label(depth)
+            let size = NightGlass.textSize(text, style: .label, tabular: true)
+            NightGlass.drawText(text, at: CGPoint(x: x + 44 + (84 - size.width) / 2, y: y + 22 - size.height / 2), style: .label,
+                                color: depth == 0 ? NightGlass.secondary : NightGlass.text, tabular: true)
+            iconButton(ctx, "depthMore", "plus", CGRect(x: x + 128, y: y, width: 44, height: 44), symbolSize: 14)
+            x += 184
+        }
         // The format the file is taken to be (each click the next one).
         for (id, label) in [("projection", model.projection), ("stereo", model.stereo)] {
             let w = NightGlass.textSize(label, style: .label).width + 28
