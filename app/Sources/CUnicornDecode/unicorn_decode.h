@@ -24,6 +24,10 @@ int uvr_height(const UVRDecoder *d);
 /* A master playlist's picture heights, in its order; 0 past the last one. */
 int uvr_quality(const UVRDecoder *d, int index);
 
+/* The length in seconds (0 when the file doesn't say), and whether it has a sound track. */
+double uvr_duration(const UVRDecoder *d);
+int uvr_has_sound(const UVRDecoder *d);
+
 CVPixelBufferRef uvr_next(
     UVRDecoder *d,
     double *pts

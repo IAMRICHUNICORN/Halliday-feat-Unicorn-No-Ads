@@ -28,6 +28,9 @@ final class UnicornVideo: @unchecked Sendable {
     /// Read at opening, before the decode thread owns the decoder.
     let isPlaylist: Bool
     let size: CGSize
+    /// Seconds, 0 when unknown; and whether the file has a sound track at all.
+    let duration: Double
+    let hasSound: Bool
     /// A playlist's qualities (picture heights), largest first; empty for a single file.
     let qualities: [Int]
 
@@ -58,6 +61,8 @@ final class UnicornVideo: @unchecked Sendable {
         web = !request.input.hasPrefix("/")
         isPlaylist = uvr_is_playlist(handle) != 0
         size = CGSize(width: Int(uvr_width(handle)), height: Int(uvr_height(handle)))
+        duration = uvr_duration(handle)
+        hasSound = uvr_has_sound(handle) != 0
 
         DispatchQueue.global(
             qos: .userInitiated

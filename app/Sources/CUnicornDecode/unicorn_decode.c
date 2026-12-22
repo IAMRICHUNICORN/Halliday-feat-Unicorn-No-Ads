@@ -44,6 +44,18 @@ int uvr_quality(const UVRDecoder *d, int index) {
 int uvr_width(const UVRDecoder *d) { return d && d->codec ? d->codec->width : 0; }
 int uvr_height(const UVRDecoder *d) { return d && d->codec ? d->codec->height : 0; }
 
+double uvr_duration(const UVRDecoder *d) {
+    if (!d || !d->fmt || d->fmt->duration <= 0) return 0; /* AV_NOPTS_VALUE is negative */
+    return (double)d->fmt->duration / AV_TIME_BASE;
+}
+
+int uvr_has_sound(const UVRDecoder *d) {
+    if (!d || !d->fmt) return 0;
+    for (unsigned i = 0; i < d->fmt->nb_streams; i++)
+        if (d->fmt->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) return 1;
+    return 0;
+}
+
 void uvr_close(UVRDecoder *d) {
     if (!d) return;
 

@@ -424,8 +424,22 @@ final class VideoPlayer {
                 playlist = candidate.size
             } else if web {
                 let source = AVURLAsset(url: url, options: options)
-                let sound = try? await source.loadTracks(withMediaType: .audio)
-                clock = sound?.isEmpty == false ? source : nil
+                var sound: [AVAssetTrack] = []
+                do {
+                    sound = try await source.loadTracks(withMediaType: .audio)
+                } catch {
+                    log("[libav] AVFoundation can't read this web video: \(error.localizedDescription)")
+                }
+                if !sound.isEmpty {
+                    clock = source
+                } else if let silent = SilentClock.file(seconds: candidate.duration) {
+                    // FFmpeg has the picture: a silent sound of the same length keeps time.
+                    clock = AVURLAsset(url: silent)
+                    playlist = candidate.size
+                    log(candidate.hasSound ? "[libav] its sound can't be played: the picture plays without it"
+                        : "[libav] no sound track: a silent one keeps time")
+                    if candidate.hasSound { onNotice?("This video plays without sound: the Mac couldn't open its sound", true) }
+                }
             } else {
                 clock = await Self.soundOnly(url)
             }
