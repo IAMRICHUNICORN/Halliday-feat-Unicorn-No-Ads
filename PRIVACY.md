@@ -87,6 +87,9 @@ on your Mac.
   the page's own requests and answers to take the ads out; they send nothing anywhere else.
   Building Halliday from source downloads EasyList and EasyPrivacy (easylist.to), the Czech and
   Slovak list, and uBlock Origin's and Brave's lists and scripts (GitHub).
+- **Watch in VR** in a `make UNICORN=1` build fetches the page's video through FFmpeg as well as
+  macOS's player, from the same address, with the page's cookies (each to its own domain),
+  referrer and browser name.
 - **Websites you open** in the browser see what any browser shows them. By default Halliday's
   browser introduces itself as Safari on an Apple Vision Pro, so VR sites offer their VR mode; you
   can switch it to a Mac in the browser's settings.

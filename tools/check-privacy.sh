@@ -26,7 +26,8 @@
 #                        that release's DMG. Nothing about the user or the Mac is sent
 #                        (SUEnableSystemProfiling off). Sparkle may be used nowhere else.
 # (VideoPlayer's "Watch in VR" plays a page's video from that site through AVFoundation's AVURLAsset,
-# with no network code of Halliday's own.)
+# with no network code of Halliday's own; a `make UNICORN=1` build also has FFmpeg fetch that same
+# address, unicorn_decode.c's uvr_open_web, http and https only.)
 set -eu
 cd "$(dirname "$0")/.."
 

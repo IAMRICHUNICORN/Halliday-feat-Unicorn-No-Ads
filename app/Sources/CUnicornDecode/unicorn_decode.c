@@ -1,10 +1,12 @@
 #include "unicorn_decode.h"
 #include <libavformat/avformat.h>
 #include <libavcodec/avcodec.h>
+#include <libavutil/opt.h>
 #include <libavutil/pixdesc.h>
 #include <libswscale/swscale.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <math.h>
 
 struct UVRDecoder {
@@ -23,10 +25,24 @@ struct UVRDecoder {
 
     OSType pixelType;
 
+    int heights[16]; /* a master playlist's qualities */
+    int nheights;
+
     double origin;
     double fps;
     double nextPTS;
 };
+
+int uvr_is_playlist(const UVRDecoder *d) {
+    return d && d->fmt && d->fmt->iformat && !strcmp(d->fmt->iformat->name, "hls");
+}
+
+int uvr_quality(const UVRDecoder *d, int index) {
+    return d && index >= 0 && index < d->nheights ? d->heights[index] : 0;
+}
+
+int uvr_width(const UVRDecoder *d) { return d && d->codec ? d->codec->width : 0; }
+int uvr_height(const UVRDecoder *d) { return d && d->codec ? d->codec->height : 0; }
 
 void uvr_close(UVRDecoder *d) {
     if (!d) return;
@@ -43,16 +59,139 @@ void uvr_close(UVRDecoder *d) {
     free(d);
 }
 
+/* Why the last open on this thread failed: the reason, never the address. */
+static _Thread_local char last_error[AV_ERROR_MAX_STRING_SIZE];
+
+const char *uvr_error(void) { return last_error; }
+
+/* A master playlist names one playlist per quality. FFmpeg would probe every one of them
+   before it starts, so the largest picture's is picked here. 0 when `path` isn't a master. */
+static int largest_variant(const char *path, const AVDictionary *options,
+                           int max_height, char *out, size_t size,
+                           int *heights, int *nheights) {
+    AVDictionary *copy = NULL;
+    AVIOContext *io = NULL;
+    av_dict_copy(&copy, options, 0);
+    int r = avio_open2(&io, path, AVIO_FLAG_READ, NULL, &copy);
+    av_dict_free(&copy);
+    if (r < 0) return 0;
+
+    static const int room = 1 << 17;
+    char *text = av_mallocz(room);
+    int length = 0;
+    while (text && length < room - 1) {
+        int n = avio_read(io, (unsigned char *)text + length, room - 1 - length);
+        if (n <= 0) break;
+        length += n;
+    }
+
+    /* Relative names are relative to where a redirect led. */
+    uint8_t *location = NULL;
+    av_opt_get(io, "location", AV_OPT_SEARCH_CHILDREN, &location);
+    const char *base = location && *location ? (const char *)location : path;
+
+    int64_t best = 0, pixels = 0;
+    int height = 0;
+    char chosen[4096] = {0};
+    char *save = NULL;
+    for (char *line = text ? strtok_r(text, "\r\n", &save) : NULL; line;
+         line = strtok_r(NULL, "\r\n", &save)) {
+        if (!strncmp(line, "#EXT-X-STREAM-INF:", 18)) {
+            int w = 0, h = 0;
+            const char *at = strstr(line, "RESOLUTION=");
+            pixels = at && sscanf(at + 11, "%dx%d", &w, &h) == 2
+                ? (int64_t)w * h : 0;
+            height = pixels ? h : 0;
+            int known = !height;
+            for (int i = 0; i < *nheights; i++)
+                if (heights[i] == height) known = 1;
+            if (!known && *nheights < 16) heights[(*nheights)++] = height;
+        } else if (line[0] != '#') {
+            if (pixels > best && (max_height <= 0 || height <= max_height) &&
+                strlen(line) < sizeof(chosen)) {
+                best = pixels;
+                strcpy(chosen, line);
+            }
+            pixels = 0;
+        }
+    }
+
+    int written = 0;
+    const char *host = strstr(base, "://");
+    if (*chosen && host) {
+        host += 3;
+        size_t end = strcspn(base, "?#");
+        size_t root = (size_t)(host - base) + strcspn(host, "/?#");
+        if (!strncmp(chosen, "http://", 7) || !strncmp(chosen, "https://", 8)) {
+            written = snprintf(out, size, "%s", chosen);
+        } else if (chosen[0] == '/' && chosen[1] == '/') {
+            written = snprintf(out, size, "%.*s%s", (int)(host - base - 2), base, chosen);
+        } else if (chosen[0] == '/') {
+            written = snprintf(out, size, "%.*s%s", (int)root, base, chosen);
+        } else if (!strstr(chosen, "://")) {
+            while (end > root && base[end - 1] != '/') end--;
+            written = snprintf(out, size, "%.*s%s%s", (int)end, base,
+                               end > root ? "" : "/", chosen);
+        }
+    }
+
+    av_free(location);
+    av_free(text);
+    avio_closep(&io);
+    return written > 0 && (size_t)written < size;
+}
+
 UVRDecoder *uvr_open(const char *path, int force) {
+    return uvr_open_web(path, force, NULL, NULL, NULL, 0);
+}
+
+UVRDecoder *uvr_open_web(
+    const char *path, int force, const char *user_agent,
+    const char *headers, const char *cookies, int max_height
+) {
     UVRDecoder *d = calloc(1, sizeof(*d));
 
     if (!d) return NULL;
 
-    if (avformat_open_input(&d->fmt, path, NULL, NULL) < 0)
-        goto fail;
+    AVDictionary *options = NULL;
+    char variant[8192];
+    last_error[0] = 0;
 
-    if (avformat_find_stream_info(d->fmt, NULL) < 0)
+    if (!strncmp(path, "http://", 7) || !strncmp(path, "https://", 8)) {
+        /* Nothing the server answers may make FFmpeg read a local file. */
+        av_dict_set(&options, "protocol_whitelist", "http,https,tcp,tls,crypto", 0);
+        av_dict_set(&options, "tls_verify", "1", 0);
+        av_dict_set(&options, "rw_timeout", "15000000", 0);
+        /* A dropped file is taken up again. Never a playlist: one sent without its length
+           ends like a dropped connection, and FFmpeg would fetch it again for ever. */
+        if (!strstr(path, ".m3u8")) {
+            av_dict_set(&options, "reconnect", "1", 0);
+            av_dict_set(&options, "reconnect_delay_max", "4", 0);
+        }
+        if (user_agent && *user_agent)
+            av_dict_set(&options, "user_agent", user_agent, 0);
+        if (headers && *headers)
+            av_dict_set(&options, "headers", headers, 0);
+        /* FFmpeg sends each only to its own domain, after redirects too. */
+        if (cookies && *cookies)
+            av_dict_set(&options, "cookies", cookies, 0);
+        if (strstr(path, ".m3u8") &&
+            largest_variant(path, options, max_height, variant, sizeof(variant),
+                            d->heights, &d->nheights))
+            path = variant;
+    }
+
+    int opened = avformat_open_input(&d->fmt, path, NULL, &options);
+    av_dict_free(&options);
+
+    if (opened >= 0)
+        opened = avformat_find_stream_info(d->fmt, NULL);
+
+    if (opened < 0) {
+        av_strerror(opened, last_error, sizeof(last_error));
+        fprintf(stderr, "[libav] %s\n", last_error);
         goto fail;
+    }
 
     d->stream = av_find_best_stream(
         d->fmt, AVMEDIA_TYPE_VIDEO,
@@ -60,6 +199,23 @@ UVRDecoder *uvr_open(const char *path, int force) {
     );
 
     if (d->stream < 0) goto fail;
+
+    /* A playlist offers one stream per quality: take the largest picture and discard the
+       rest, so they are not downloaded. */
+    if (uvr_is_playlist(d)) {
+        int64_t best = 0;
+        for (unsigned i = 0; i < d->fmt->nb_streams; i++) {
+            const AVCodecParameters *p = d->fmt->streams[i]->codecpar;
+            int64_t pixels = (int64_t)p->width * p->height;
+            if (p->codec_type == AVMEDIA_TYPE_VIDEO && pixels > best) {
+                best = pixels;
+                d->stream = (int)i;
+            }
+        }
+        for (unsigned i = 0; i < d->fmt->nb_streams; i++)
+            if ((int)i != d->stream)
+                d->fmt->streams[i]->discard = AVDISCARD_ALL;
+    }
 
     AVStream *st = d->fmt->streams[d->stream];
 

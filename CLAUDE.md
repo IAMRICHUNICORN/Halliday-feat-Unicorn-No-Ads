@@ -831,6 +831,11 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   scriptlets' code pinned to a commit), which runs in the page before its scripts. uBlock's code
   is GPL-3.0: fetched, never committed, and not for a release as it is (THIRD-PARTY.md). On by
   default (`Settings.adBlock`, the companion's Browser section). Test: `tools/test-adblock.sh`.
+- Web videos in the libav player (`UNICORN` builds): "Watch in VR" gives a direct http(s) video
+  to FFmpeg (`UnicornRequest.swift`, `uvr_open_web`) with the page's cookies and headers;
+  AVPlayer plays its sound and is the clock. HLS: FFmpeg takes the largest quality, AVPlayer
+  the smallest, for the sound. The view drawer's quality button changes only the decoder. A file without a sound track, or one FFmpeg can't open, AVFoundation plays it. Page streams (blob:) have no
+  address. Test: `tools/test-unicorn-request.sh`.
 - Several browser windows can be open (`AppDelegate.browsers`, at most four; `browser` is the
   current one). Each has its own `BrowserBar` (`browserBars`) and can show `BrowserSettings` beside it.
 - The dock and the keyboard follow the user lazily (`AppDelegate.follow`: their offset from the

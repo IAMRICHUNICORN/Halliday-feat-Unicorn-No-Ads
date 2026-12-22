@@ -19,6 +19,9 @@ final class VideoPlayer {
 #if UNICORN
     /// Set while FFmpeg decodes the picture (AV1, H.264 wider than 4096); `output` is then unused.
     private var unicorn: UnicornVideo?
+    /// What the web video was opened with, to open another quality of it.
+    private var unicornRequest: UnicornRequest?
+    private var switchingQuality = false
 #endif
     private var target: MTLTexture?
     private var screen: QuadLayer?
@@ -110,6 +113,45 @@ final class VideoPlayer {
     }
 
     var isOpen: Bool { player != nil }
+    /// The qualities a playlist offers (picture heights, largest first) and the one playing.
+    private(set) var qualities: [Int] = []
+    private(set) var quality = 0
+
+    /// What the bar calls the video: the picture's size and its name (a web video's is the page's).
+    var title: String {
+        guard let url else { return "" }
+        let name = url.isFileURL ? url.deletingPathExtension().lastPathComponent
+            : nameHint ?? url.deletingPathExtension().lastPathComponent
+        return UnicornRequest.barTitle(name: name, width: Int(videoSize.width), height: Int(videoSize.height))
+    }
+
+    /// Plays the next quality down (then the largest again) from the same moment: only the
+    /// picture's decoder is changed; sound, position and view stay.
+    func cycleQuality() {
+#if UNICORN
+        guard !switchingQuality, let request = unicornRequest,
+              let next = UnicornRequest.quality(after: quality, in: qualities) else { return }
+        switchingQuality = true
+        let opening = openCount
+        Task {
+            let decoder = await Task.detached(priority: .userInitiated) {
+                UnicornVideo(request: request, force: true, maxHeight: next)
+            }.value
+            // Closed, or another video, meanwhile.
+            guard openCount == opening else { decoder?.stop(); return }
+            switchingQuality = false
+            guard let decoder else {
+                onNotice?("\(next)p couldn't be opened", true)
+                return
+            }
+            unicorn?.stop()
+            unicorn = decoder
+            videoSize = decoder.size
+            quality = next
+            log("[video] quality: \(next)p")
+        }
+#endif
+    }
     /// Position and length in seconds (0 while unknown).
     var time: Double { player.map { max(0, $0.currentTime().seconds) }.flatMap { $0.isFinite ? $0 : nil } ?? 0 }
     var duration: Double { (player?.currentItem?.duration.seconds).flatMap { $0.isFinite ? $0 : nil } ?? 0 }
@@ -356,23 +398,45 @@ final class VideoPlayer {
         // as `hvc1` as it is played, the file untouched (RelabeledVideo.swift); a codec the Mac
         // has no decoder for (AV1 before the M3, VP9, 10-bit H.264…) is converted once through
         // ffmpeg, and the copy played (VideoConversion.swift).
-        // AV1 and very wide H.264 go to FFmpeg, ahead of the conversion below. It needs a sound
+        var options: [String: Any] = [:]
+        if !cookies.isEmpty { options[AVURLAssetHTTPCookiesKey] = cookies }
+        if !headers.isEmpty { options["AVURLAssetHTTPHeaderFieldsKey"] = headers }
+        // AV1, very wide H.264 and every web video go to FFmpeg,
+        // ahead of the conversion below. It needs a sound
         // track for the clock; without one AVFoundation's path is taken.
         var clock: AVAsset?
 #if UNICORN
         var backend: UnicornVideo?
+        var playlist: CGSize?
         // Stopped unless this open hands it to the player.
         defer { if let backend, backend !== unicorn { backend.stop() } }
-        let picture = url
-        if url.isFileURL, let candidate = await Task.detached(priority: .userInitiated, operation: { UnicornVideo(url: picture, force: false) }).value {
+        // A web video is taken whatever its codec and size: it is what stuttered.
+        let web = !url.isFileURL
+        if let request = UnicornRequest(url: url, headers: headers, cookies: cookies),
+           let candidate = await Task.detached(priority: .userInitiated, operation: { UnicornVideo(request: request, force: web) }).value {
             backend = candidate
             guard openCount == opening else { return }
-            clock = await Self.soundOnly(url)
+            // On the web the page's own asset is the clock: a composition of its sound alone
+            // would fetch it without the cookies and headers. Its picture is switched off below.
+            if candidate.isPlaylist {
+                // AVFoundation lists no tracks for HLS, so none can be asked for.
+                clock = AVURLAsset(url: url, options: options)
+                playlist = candidate.size
+            } else if web {
+                let source = AVURLAsset(url: url, options: options)
+                let sound = try? await source.loadTracks(withMediaType: .audio)
+                clock = sound?.isEmpty == false ? source : nil
+            } else {
+                clock = await Self.soundOnly(url)
+            }
             guard openCount == opening else { return }
             if clock == nil {
                 candidate.stop()
                 backend = nil
+                log("[libav] no sound track to keep time by: AVFoundation plays this one")
             }
+        } else if web {
+            log("[libav] this web video can't be opened: AVFoundation plays it")
         }
 #endif
         var relabeled: RelabeledVideo?
@@ -426,28 +490,44 @@ final class VideoPlayer {
             }
             nameHint = nameHint ?? original.lastPathComponent
         }
-        var options: [String: Any] = [:]
-        if !cookies.isEmpty { options[AVURLAssetHTTPCookiesKey] = cookies }
-        if !headers.isEmpty { options["AVURLAssetHTTPHeaderFieldsKey"] = headers }
         let asset = relabeled?.asset() ?? AVURLAsset(url: url, options: options)
         self.nameHint = nameHint
-        do {
-            guard let track = try await asset.loadTracks(withMediaType: .video).first else {
-                log("[video] \(url.lastPathComponent): no video track")
+        // For a playlist FFmpeg decodes, the size is the decoder's.
+#if UNICORN
+        let decodedSize = playlist
+#else
+        let decodedSize: CGSize? = nil
+#endif
+        if let decodedSize {
+            videoSize = decodedSize
+            format = detectFormat(url: url, description: nil)
+            yuv = YUVParams.from(description: nil)
+        } else {
+            do {
+                guard let track = try await asset.loadTracks(withMediaType: .video).first else {
+                    log("[video] \(url.lastPathComponent): no video track")
+                    return
+                }
+                let (size, transform, descriptions) = try await track.load(.naturalSize, .preferredTransform, .formatDescriptions)
+                let shown = size.applying(transform)
+                videoSize = CGSize(width: abs(shown.width), height: abs(shown.height))
+                let desc = descriptions.first
+                format = detectFormat(url: url, description: desc)
+                yuv = YUVParams.from(description: desc)
+            } catch {
+                log("[video] can't open \(url.lastPathComponent): \(error.localizedDescription)")
                 return
             }
-            let (size, transform, descriptions) = try await track.load(.naturalSize, .preferredTransform, .formatDescriptions)
-            let shown = size.applying(transform)
-            videoSize = CGSize(width: abs(shown.width), height: abs(shown.height))
-            let desc = descriptions.first
-            format = detectFormat(url: url, description: desc)
-            yuv = YUVParams.from(description: desc)
-        } catch {
-            log("[video] can't open \(url.lastPathComponent): \(error.localizedDescription)")
-            return
         }
 
         let item = AVPlayerItem(asset: clock ?? asset)
+#if UNICORN
+        // AVPlayer is only the sound of a playlist: let it fetch the smallest quality.
+        if playlist != nil {
+            item.preferredPeakBitRate = 1
+            item.preferredMaximumResolution = CGSize(width: 426, height: 240)
+        }
+#endif
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: [
                 kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
@@ -502,7 +582,11 @@ final class VideoPlayer {
         self.output = output
 #if UNICORN
         unicorn = backend
+        unicornRequest = backend == nil ? nil : UnicornRequest(url: url, headers: headers, cookies: cookies)
+        qualities = backend?.qualities ?? []
+        quality = backend.map { Int($0.size.height) } ?? 0
         if backend != nil { log("[video] decoding with FFmpeg/libav") }
+        if backend != nil, !url.isFileURL { Self.silencePicture(of: item) }
 #endif
         self.url = url
         onOpenChange?(true)
@@ -531,7 +615,11 @@ final class VideoPlayer {
 #if UNICORN
         unicorn?.stop()
         unicorn = nil
+        unicornRequest = nil
 #endif
+        qualities = []
+        quality = 0
+        switchingQuality = false
         item = nil
         audible = nil
         legible = nil
@@ -697,6 +785,21 @@ final class VideoPlayer {
         guard let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid),
               (try? track.insertTimeRange(range, of: audio, at: range.start)) != nil else { return nil }
         return composition
+    }
+
+    /// Keeps AVPlayer from decoding the picture FFmpeg decodes; the item's tracks appear only
+    /// once it has loaded them.
+    private static func silencePicture(of item: AVPlayerItem) {
+        Task { [weak item] in
+            for _ in 0..<100 {
+                guard let item else { return }
+                if !item.tracks.isEmpty {
+                    for track in item.tracks where track.assetTrack?.mediaType == .video { track.isEnabled = false }
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
     }
 #endif
 

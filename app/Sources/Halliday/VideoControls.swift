@@ -118,7 +118,7 @@ final class VideoControls: VRPanel {
     func refresh() {
         guard let video else { return }
         if pressed != "seek" { scrub = nil }
-        model = Model(title: video.url?.deletingPathExtension().lastPathComponent ?? "", time: Int(scrub ?? video.time),
+        model = Model(title: video.title, time: Int(scrub ?? video.time),
                       duration: Int(video.duration), playing: video.isPlaying, volume: Settings.shared.volume, viewOpen: viewOpen,
                       viewChanged: abs(video.zoom - 1) > 0.01 || video.backdrop != .off, hasNext: hasNext)
     }
@@ -155,6 +155,9 @@ final class VideoControls: VRPanel {
             onBackdrop?()
         case "projection": onCycle?("projection")
         case "stereo": onCycle?("stereo")
+        case "quality":
+            video.cycleQuality()
+            onInfo?("Loading another quality")
         case "recenter": onRecenter?()
         case "subtitles":
             video.cycleSubtitles()
@@ -249,6 +252,8 @@ final class VideoViewPanel: VRPanel {
         var backdrop: VideoPlayer.Backdrop?
         var projection = "", stereo = ""
         var subtitles: String?, audio: String?
+        /// The quality playing, when there are others.
+        var quality: String?
     }
 
     private var model = Model() {
@@ -275,7 +280,8 @@ final class VideoViewPanel: VRPanel {
         model = Model(zoom: Int((video.zoom * 100).rounded()), backdrop: video.format.projection == 3 ? nil : video.backdrop,
                       projection: VideoPlayer.projectionName(video.format.projection),
                       stereo: ["2D", "3D side by side", "3D top/bottom"][Int(max(0, min(2, video.format.stereo)))],
-                      subtitles: video.hasSubtitles ? video.subtitleName : nil, audio: video.audioTrackCount > 1 ? video.audioTrackName : nil)
+                      subtitles: video.hasSubtitles ? video.subtitleName : nil, audio: video.audioTrackCount > 1 ? video.audioTrackName : nil,
+                      quality: video.qualities.count > 1 ? "\(video.quality)p" : nil)
     }
 
     override func drawBackground(in ctx: CGContext) {
@@ -299,6 +305,10 @@ final class VideoViewPanel: VRPanel {
             let w = NightGlass.textSize(label, style: .label).width + 28
             button(ctx, id, label, CGRect(x: x, y: y + 2, width: w, height: 40))
             x += w + 8
+        }
+        if let quality = model.quality {
+            let w = NightGlass.textSize(quality, style: .label).width + 28
+            button(ctx, "quality", quality, CGRect(x: x, y: y + 2, width: w, height: 40))
         }
         var end = g.maxX - 14
         iconButton(ctx, "recenter", "scope", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 14)

@@ -22,18 +22,42 @@ final class UnicornVideo: @unchecked Sendable {
     private var generation = 0
     private var lastClock: Double?
     private var eof = false
+    /// Decoded frames kept ahead: more for the web, to ride over a slow moment of the network.
+    private var ahead = 6
+    private let web: Bool
+    /// Read at opening, before the decode thread owns the decoder.
+    let isPlaylist: Bool
+    let size: CGSize
+    /// A playlist's qualities (picture heights), largest first; empty for a single file.
+    let qualities: [Int]
 
     private var displayed = 0
     private var reportTime = CACurrentMediaTime()
 
-    init?(url: URL, force: Bool) {
-        guard let handle = url.path.withCString({
-            uvr_open($0, force ? 1 : 0)
-        }) else {
+    init?(request: UnicornRequest, force: Bool, maxHeight: Int = 0) {
+        let started = CACurrentMediaTime()
+        if !request.input.hasPrefix("/") { log("[libav] opening a web video") }
+        guard let handle = uvr_open_web(
+            request.input, force ? 1 : 0,
+            request.userAgent, request.headers, request.cookies, Int32(maxHeight)
+        ) else {
+            let reason = String(cString: uvr_error())
+            if !reason.isEmpty { log("[libav] open failed: \(reason)") }
             return nil
         }
+        log(String(format: "[libav] opened %dx%d in %.1f s",
+                   uvr_width(handle), uvr_height(handle), CACurrentMediaTime() - started))
 
         decoder = handle
+        var heights: [Int] = []
+        for index in 0..<16 {
+            let height = Int(uvr_quality(handle, Int32(index)))
+            if height > 0 { heights.append(height) }
+        }
+        qualities = heights.sorted(by: >)
+        web = !request.input.hasPrefix("/")
+        isPlaylist = uvr_is_playlist(handle) != 0
+        size = CGSize(width: Int(uvr_width(handle)), height: Int(uvr_height(handle)))
 
         DispatchQueue.global(
             qos: .userInitiated
@@ -52,7 +76,7 @@ final class UnicornVideo: @unchecked Sendable {
 
             while !stopped &&
                 seekRequest == nil &&
-                (frames.count >= 6 || eof) {
+                (frames.count >= ahead || eof) {
                 lock.wait()
             }
 
@@ -93,6 +117,11 @@ final class UnicornVideo: @unchecked Sendable {
                 if let pb {
                     if pts >= discardBefore {
                         frames.append((pts, pb))
+                        if web {
+                            // Half a second at most, and no more than about 400 MB.
+                            let bytes = max(1, CVPixelBufferGetWidth(pb) * CVPixelBufferGetHeight(pb) * 3 / 2)
+                            ahead = max(6, min(30, 400_000_000 / bytes))
+                        }
                         discardBefore =
                             -Double.infinity
                     }

@@ -5099,6 +5099,8 @@ if !open, passthroughForVideo {
             Saber(start: p.from, end: p.to, landsOnSurface: true, mode: p.pressed ? .pressed : .overTarget, fromHand: true)
         }
         renderer.setInterfacePointer(menuPointer, direction: pointerWorld, gameActive: gameActive, gameOverlay: overlayPointer)
+        // Nor the pointer's ring: over a video each eye saw it on its own, as two white dots.
+        if video?.isOpen == true, !chromeShown, !gameActive { renderer.cursorDirection = nil }
         updateAppCursor(on: gameActive ? nil : hitLayer, at: head.position + pointerWorld * (landing ?? 1.6))
         trace.part("interface")
         // Follow the real windows and their menus/popovers (~15 Hz; only asks the window server).
