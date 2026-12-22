@@ -23,8 +23,9 @@ import QuartzCore
 // (`updateBounds`): nothing is drawn, and no mipmaps made, for a page that stands still.
 @MainActor
 final class PagePicture {
-    /// `--capture-pages`: Halliday's own windows captured from the screen, as before.
-    static let enabled = !CommandLine.arguments.contains("--capture-pages")
+    /// The companion's switch, for browser windows opened from now on; `--capture-pages`
+    /// captures them whatever it says.
+    static var enabled: Bool { Settings.shared.drawPages && !CommandLine.arguments.contains("--capture-pages") }
 
     private let view: NSView
     private let device: MTLDevice

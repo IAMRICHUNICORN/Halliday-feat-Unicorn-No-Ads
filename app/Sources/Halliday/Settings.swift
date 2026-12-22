@@ -71,6 +71,12 @@ final class Settings {
         didSet { defaults.set(visionIdentity, forKey: "visionIdentity"); changed() }
     }
 
+    /// Browser windows drawn from their own layers (PagePicture.swift): smoother as the head
+    /// moves, but pages flashed black while scrolling and loading. Off: captured from the screen.
+    var drawPages: Bool {
+        didSet { defaults.set(drawPages, forKey: "drawPages"); changed() }
+    }
+
     /// The browser's home page; empty for Halliday's start page (bookmarks and recent pages).
     var homePage: String {
         didSet { defaults.set(homePage, forKey: "homePage"); changed() }
@@ -311,6 +317,7 @@ final class Settings {
         pointerSpeed = min(max(defaults.object(forKey: "pointerSpeed") as? Float ?? 1, Self.pointerSpeedRange.lowerBound), Self.pointerSpeedRange.upperBound)
         visionIdentity = defaults.object(forKey: "visionIdentity") as? Bool ?? !CommandLine.arguments.contains("--desktop-identity")
         homePage = defaults.string(forKey: "homePage") ?? ""
+        drawPages = defaults.bool(forKey: "drawPages")
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []

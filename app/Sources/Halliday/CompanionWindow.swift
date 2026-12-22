@@ -952,6 +952,7 @@ private struct BrowserPane: View {
         CompanionCard(title: "Pages") {
             Toggle("Block ads and trackers (reload the page to apply)", isOn: model.setting(\.adBlock))
             Toggle("Pages see an Apple Vision Pro (VR sites offer their VR features)", isOn: model.setting(\.visionIdentity))
+            Toggle("Smoother page picture, but it may flash black (browser windows opened from now on)", isOn: model.setting(\.drawPages))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Home page")
                 TextField("Halliday's start page", text: model.setting(\.homePage)).textFieldStyle(.roundedBorder)
