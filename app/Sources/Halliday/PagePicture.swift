@@ -107,6 +107,9 @@ final class PagePicture {
         }
         let changed = renderer.updateBounds()
         if !changed.isEmpty {
+            // The whole page, not only what changed: drawn in part, the rest may come out
+            // black (seen while scrolling).
+            renderer.addUpdate(renderer.bounds)
             renderer.render()
             count += 1
         }
