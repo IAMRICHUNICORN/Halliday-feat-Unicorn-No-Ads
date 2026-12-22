@@ -31,6 +31,7 @@ final class UnicornVideo: @unchecked Sendable {
     /// Seconds, 0 when unknown; and whether the file has a sound track at all.
     let duration: Double
     let hasSound: Bool
+    let soundCodec: String
     /// A playlist's qualities (picture heights), largest first; empty for a single file.
     let qualities: [Int]
 
@@ -63,6 +64,7 @@ final class UnicornVideo: @unchecked Sendable {
         size = CGSize(width: Int(uvr_width(handle)), height: Int(uvr_height(handle)))
         duration = uvr_duration(handle)
         hasSound = uvr_has_sound(handle) != 0
+        soundCodec = String(cString: uvr_sound_codec(handle))
 
         DispatchQueue.global(
             qos: .userInitiated

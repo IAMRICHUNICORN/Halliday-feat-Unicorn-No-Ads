@@ -428,7 +428,11 @@ final class VideoPlayer {
                 do {
                     sound = try await source.loadTracks(withMediaType: .audio)
                 } catch {
-                    log("[libav] AVFoundation can't read this web video: \(error.localizedDescription)")
+                    // The codes tell a refusing server from a file macOS can't parse.
+                    let failure = error as NSError
+                    let under = failure.userInfo[NSUnderlyingErrorKey] as? NSError
+                    log("[libav] AVFoundation can't read this web video: \(failure.domain) \(failure.code), under it "
+                        + "\(under?.domain ?? "nothing") \(under?.code ?? 0); its sound is \(candidate.soundCodec)")
                 }
                 if !sound.isEmpty {
                     clock = source

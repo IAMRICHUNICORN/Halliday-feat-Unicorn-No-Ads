@@ -56,6 +56,14 @@ int uvr_has_sound(const UVRDecoder *d) {
     return 0;
 }
 
+const char *uvr_sound_codec(const UVRDecoder *d) {
+    if (d && d->fmt)
+        for (unsigned i = 0; i < d->fmt->nb_streams; i++)
+            if (d->fmt->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO)
+                return avcodec_get_name(d->fmt->streams[i]->codecpar->codec_id);
+    return "none";
+}
+
 void uvr_close(UVRDecoder *d) {
     if (!d) return;
 
