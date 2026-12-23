@@ -16,6 +16,11 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 
 ## Changes in this fork
 
+**2.0 GOLDEN (2026-12-23)**
+- A **Smooth** switch in the player's View drawer, for videos FFmpeg decodes (off by default; experimental, no measured improvement yet)
+- No Mac windows are captured while a video or a photo has the view
+- The log counts how evenly the video's pictures are shown
+
 **Added**
 - A libav video player for local and web video, including HLS
 - Ad blocking in the VR browser (some ads may still show)
