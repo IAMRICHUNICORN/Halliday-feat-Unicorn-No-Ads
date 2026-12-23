@@ -57,6 +57,10 @@ final class Settings {
     var sharpVideo: Bool {
         didSet { defaults.set(sharpVideo, forKey: "sharpVideo"); changed() }
     }
+    /// The sound of a stream from a better quality than the lowest (StreamSound.swift).
+    var bestStreamSound: Bool {
+        didSet { defaults.set(bestStreamSound, forKey: "bestStreamSound"); changed() }
+    }
     /// The video player's "Side comfort" (SideComfort.swift).
     var sideComfort: Bool {
         didSet { defaults.set(sideComfort, forKey: "sideComfort"); changed() }
@@ -335,6 +339,7 @@ final class Settings {
         smoothVideo = defaults.bool(forKey: "smoothVideo")
         sharpVideo = defaults.bool(forKey: "sharpVideo")
         sideComfort = defaults.bool(forKey: "sideComfort")
+        bestStreamSound = defaults.object(forKey: "bestStreamSound") as? Bool ?? true
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []

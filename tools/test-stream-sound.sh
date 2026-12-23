@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+out="$(mktemp -d)"
+swiftc "$root/app/Sources/Halliday/StreamSound.swift" "$root/tools/tests/StreamSoundTests.swift" -o "$out/t"
+"$out/t"
+grep -q "StreamSound.limits" "$root/app/Sources/Halliday/VideoPlayer.swift"
+grep -q 'case "bestsound"' "$root/app/Sources/Halliday/VideoControls.swift"

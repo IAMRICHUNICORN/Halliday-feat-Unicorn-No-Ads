@@ -1,5 +1,5 @@
-/* A measurement, not a feature: what sound the lowest and the highest quality of a stream
-   carry (AVPlayer, the sound of a playlist, takes the lowest). Once a launch, on a thread of its
+/* A measurement, not a feature: what sound each quality of a stream
+   carries. Once a launch, on a thread of its
    own, about ten seconds of each. Logs codec, rate, channels and bit rate; never an address. */
 #include <pthread.h>
 #include <stdatomic.h>
@@ -19,13 +19,11 @@ static void *probe_sound(void *arg) {
         goto done;
     }
 
-    /* The lowest and the highest bit rate's quality, and each one's first sound. */
-    int stream[2] = {-1, -1}, height[2] = {0, 0};
-    long long rate[2] = {0, 0};
-    for (unsigned i = 0; i < f->nb_programs; i++) {
+    /* Every quality's first sound, up to eight of them. */
+    enum { MOST = 8 };
+    int stream[MOST], height[MOST], count = 0;
+    for (unsigned i = 0; i < f->nb_programs && count < MOST; i++) {
         const AVProgram *p = f->programs[i];
-        const AVDictionaryEntry *e = av_dict_get(p->metadata, "variant_bitrate", NULL, 0);
-        long long r = e ? atoll(e->value) : 0;
         int audio = -1, h = 0;
         for (unsigned k = 0; k < p->nb_stream_indexes; k++) {
             const AVCodecParameters *c = f->streams[p->stream_index[k]]->codecpar;
@@ -33,42 +31,43 @@ static void *probe_sound(void *arg) {
             if (c->codec_type == AVMEDIA_TYPE_VIDEO && c->height > h) h = c->height;
         }
         if (audio < 0) continue;
-        if (stream[0] < 0 || r < rate[0]) { stream[0] = audio; rate[0] = r; height[0] = h; }
-        if (stream[1] < 0 || r >= rate[1]) { stream[1] = audio; rate[1] = r; height[1] = h; }
+        stream[count] = audio; height[count] = h; count++;
     }
-    if (stream[0] < 0) {
+    if (!count) {
         fprintf(stdout, "[sound] probe: one quality only, nothing to choose\n");
         goto done;
     }
-    if (stream[0] == stream[1]) {
-        fprintf(stdout, "[sound] probe: every quality shares one sound track\n");
-        goto done;
+
+    for (unsigned i = 0; i < f->nb_streams; i++) {
+        f->streams[i]->discard = AVDISCARD_ALL;
+        for (int n = 0; n < count; n++)
+            if ((int)i == stream[n]) f->streams[i]->discard = AVDISCARD_DEFAULT;
     }
 
-    for (unsigned i = 0; i < f->nb_streams; i++)
-        f->streams[i]->discard = (int)i == stream[0] || (int)i == stream[1]
-            ? AVDISCARD_DEFAULT : AVDISCARD_ALL;
-
-    long long bytes[2] = {0, 0};
-    double first[2] = {-1, -1}, last[2] = {0, 0};
-    for (int read = 0; read < 20000 && av_read_frame(f, packet) >= 0; read++) {
-        for (int n = 0; n < 2; n++) {
-            if (packet->stream_index != stream[n] || packet->pts == AV_NOPTS_VALUE) continue;
-            double unit = av_q2d(f->streams[stream[n]]->time_base);
-            if (first[n] < 0) first[n] = packet->pts * unit;
-            bytes[n] += packet->size;
-            last[n] = (packet->pts + packet->duration) * unit;
+    long long bytes[MOST] = {0};
+    double first[MOST], last[MOST] = {0};
+    for (int n = 0; n < count; n++) first[n] = -1;
+    for (int read = 0; read < 40000 && av_read_frame(f, packet) >= 0; read++) {
+        int full = 0;
+        for (int n = 0; n < count; n++) {
+            if (packet->stream_index == stream[n] && packet->pts != AV_NOPTS_VALUE) {
+                double unit = av_q2d(f->streams[stream[n]]->time_base);
+                if (first[n] < 0) first[n] = packet->pts * unit;
+                bytes[n] += packet->size;
+                last[n] = (packet->pts + packet->duration) * unit;
+            }
+            if (first[n] >= 0 && last[n] - first[n] >= 10) full++;
         }
         av_packet_unref(packet);
-        if (first[0] >= 0 && first[1] >= 0 && last[0] - first[0] >= 10 && last[1] - first[1] >= 10) break;
+        if (full == count) break;
     }
 
-    for (int n = 0; n < 2; n++) {
+    for (int n = 0; n < count; n++) {
         const AVCodecParameters *c = f->streams[stream[n]]->codecpar;
         const char *profile = avcodec_profile_name(c->codec_id, c->profile);
         double seconds = last[n] - first[n];
-        fprintf(stdout, "[sound] probe: %s quality (%dp): %s %s %d Hz %d ch %.0f kbit/s (%.0f s)\n",
-                n ? "highest" : "lowest", height[n], avcodec_get_name(c->codec_id), profile ? profile : "",
+        fprintf(stdout, "[sound] probe: quality %dp: %s %s %d Hz %d ch %.0f kbit/s (%.0f s)\n",
+                height[n], avcodec_get_name(c->codec_id), profile ? profile : "",
                 c->sample_rate, c->ch_layout.nb_channels,
                 seconds > 0 ? bytes[n] * 8 / seconds / 1000 : 0, seconds);
     }

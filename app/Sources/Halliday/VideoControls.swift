@@ -165,6 +165,9 @@ final class VideoControls: VRPanel {
         case "comfort":
             video.toggleSideComfort()
             onInfo?("Side comfort: \(Settings.shared.sideComfort ? "on" : "off")")
+        case "bestsound":
+            video.toggleBestSound()
+            onInfo?("Best sound: \(Settings.shared.bestStreamSound ? "on" : "off")")
         case "sharp":
             video.toggleSharp()
             onInfo?("Sharp: \(Settings.shared.sharpVideo ? "on" : "off")")
@@ -275,6 +278,8 @@ final class VideoViewPanel: VRPanel {
         var sharp: Bool?
         /// "Side comfort" on or off (nil: not a 3D video around the viewer).
         var comfort: Bool?
+        /// "Best sound" on or off (nil: not a stream).
+        var bestSound: Bool?
         /// The list of qualities is out, in place of the drawer's other controls.
         var picking = false
     }
@@ -317,6 +322,7 @@ final class VideoViewPanel: VRPanel {
                       qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
                       sharp: video.format.projection == 3 ? nil : Settings.shared.sharpVideo,
                       comfort: video.format.stereo != 0 && video.format.projection != 3 ? Settings.shared.sideComfort : nil,
+                      bestSound: video.soundFromStream ? Settings.shared.bestStreamSound : nil,
                       picking: model.picking && video.qualities == model.qualities)
     }
 
@@ -379,6 +385,11 @@ final class VideoViewPanel: VRPanel {
             let w = NightGlass.textSize("Sharp", style: .label).width + 28
             button(ctx, "sharp", "Sharp", CGRect(x: end - w, y: y + 2, width: w, height: 40), kind: sharp ? .main : .plain)
             end -= w + 8
+        }
+        if let best = model.bestSound {
+            iconButton(ctx, "bestsound", "hifispeaker", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 15,
+                       tint: best ? NightGlass.accent : nil)
+            end -= 48
         }
         if let comfort = model.comfort {
             iconButton(ctx, "comfort", "eyes", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 15,

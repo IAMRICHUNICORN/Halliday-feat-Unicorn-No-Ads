@@ -56,6 +56,31 @@ final class VideoPlayer {
     private var cadence = VideoCadence()
     private var smoothClock = SmoothClock()
 
+    /// A stream's picture is FFmpeg's and its sound AVPlayer's: "Best sound" acts on it.
+    private(set) var soundFromStream = false
+
+    /// "Best sound" on or off, kept for the next video. It acts on what isn't buffered yet.
+    func toggleBestSound() {
+        Settings.shared.bestStreamSound.toggle()
+        if soundFromStream, let item { applyStreamSound(item) }
+    }
+
+    private func applyStreamSound(_ item: AVPlayerItem) {
+        let best = Settings.shared.bestStreamSound
+        let limits = StreamSound.limits(best: best)
+        item.preferredPeakBitRate = limits.peakBitRate
+        item.preferredMaximumResolution = CGSize(width: limits.width, height: limits.height)
+        log("[sound] best sound \(best ? "on" : "off")")
+        // What AVPlayer then took, once it has had time to switch.
+        Task { @MainActor [weak item] in
+            for seconds in [15, 45] {
+                try? await Task.sleep(for: .seconds(seconds == 15 ? 15 : 30))
+                guard let event = item?.accessLog()?.events.last else { return }
+                log("[sound] after \(seconds) s AVPlayer plays a \(Int(event.indicatedBitrate / 1000)) kbit/s quality")
+            }
+        }
+    }
+
     /// "Sharp" on or off, kept for the next video.
     func toggleSharp() {
         Settings.shared.sharpVideo.toggle()
@@ -593,10 +618,8 @@ final class VideoPlayer {
         let item = AVPlayerItem(asset: clock ?? asset)
 #if UNICORN
         // AVPlayer is only the sound of a playlist: let it fetch the smallest quality.
-        if playlist != nil {
-            item.preferredPeakBitRate = 1
-            item.preferredMaximumResolution = CGSize(width: 426, height: 240)
-        }
+        soundFromStream = playlist != nil
+        if soundFromStream { applyStreamSound(item) }
 #endif
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: [
