@@ -53,6 +53,24 @@ fn solve(mut a: [[f64; TERMS]; TERMS], mut b: [f64; TERMS]) -> Option<[f64; TERM
 }
 
 impl Calibration {
+    /// The fit as numbers to keep: yaw's terms, then pitch's.
+    pub fn coefficients(&self) -> [f64; 2 * TERMS] {
+        let mut all = [0.0; 2 * TERMS];
+        all[..TERMS].copy_from_slice(&self.yaw);
+        all[TERMS..].copy_from_slice(&self.pitch);
+        all
+    }
+
+    pub fn from_coefficients(all: [f64; 2 * TERMS]) -> Calibration {
+        let mut fit = Calibration {
+            yaw: [0.0; TERMS],
+            pitch: [0.0; TERMS],
+        };
+        fit.yaw.copy_from_slice(&all[..TERMS]);
+        fit.pitch.copy_from_slice(&all[TERMS..]);
+        fit
+    }
+
     /// `None` when there are too few targets, or they don't span both directions.
     pub fn fit(samples: &[Sample]) -> Option<Calibration> {
         if samples.len() < MIN_POINTS {

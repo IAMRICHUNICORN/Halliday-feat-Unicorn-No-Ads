@@ -16,6 +16,7 @@ final class SettingsPanel: VRPanel {
     var currentPage: (() -> String?)?
     var onNotice: ((String) -> Void)?
     var onRefreshRate: ((Int) -> Void)?
+    var onCalibrateEyes: (() -> Void)?
     var refreshState: (() -> (rates: [Int], current: Int, busy: Bool))?
 
     static let distance: Float = 1.2
@@ -46,6 +47,7 @@ final class SettingsPanel: VRPanel {
         case "page:gameImage": showingGameImage = true; showingTracking = false; showingFOV = false
         case "page:tracking": showingGameImage = false; showingTracking = true; showingFOV = false
         case "page:fov": showingGameImage = false; showingTracking = false; showingFOV = true
+        case "tracking:eyes": onCalibrateEyes?()
         case "tracking:led": settings.senseLEDFeedback.toggle()
         case "tracking:motion": settings.senseMotionCompensation.toggle()
         case "game:hud": settings.gamePerformanceHUD.toggle()
@@ -245,8 +247,12 @@ final class SettingsPanel: VRPanel {
         let next = row(ctx, "LED sync feedback", "lightbulb", (0xFFBF77, 0xBA7430), ids: ["tracking:led"], x: rx, y: y, width: rw) { r in
             self.toggle(ctx, "tracking:led", self.settings.senseLEDFeedback, CGRect(x: r.maxX - 74, y: r.midY - 17, width: 60, height: 34))
         }
-        _ = row(ctx, "Controller motion compensation", "waveform.path", (0x8FD3FF, 0x2F7FC4), ids: ["tracking:motion"], x: rx, y: next, width: rw) { r in
+        let eyes = row(ctx, "Controller motion compensation", "waveform.path", (0x8FD3FF, 0x2F7FC4), ids: ["tracking:motion"], x: rx, y: next, width: rw) { r in
             self.toggle(ctx, "tracking:motion", self.settings.senseMotionCompensation, CGRect(x: r.maxX - 74, y: r.midY - 17, width: 60, height: 34))
+        }
+        let calibrated = EyeCalibrationStore(defaults: .standard).coefficients != nil
+        _ = row(ctx, "Eye tracking", "eye", (0x8FE39B, 0x2E9E5C), ids: ["tracking:eyes"], x: rx, y: eyes, width: rw) { r in
+            self.button(ctx, "tracking:eyes", calibrated ? "Recalibrate" : "Calibrate eyes", CGRect(x: r.maxX - 14 - 170, y: r.midY - 20, width: 170, height: 40))
         }
     }
 

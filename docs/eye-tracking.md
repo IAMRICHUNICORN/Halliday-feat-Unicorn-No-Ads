@@ -20,3 +20,12 @@ move only your eyes. Gaze data are personal: `recordings/` is git-ignored, keep 
 Valid gaze directions with no user calibration loaded (`calibration_id` 0), in about 96 % of
 open-eye samples. +x is the wearer's left, +y up, +z forward. A steady look varies by about
 0.3 to 0.6 degrees. "Center" read about 11 degrees up: absolute accuracy needs a calibration.
+
+## Calibrate eyes (in the app)
+
+Settings → Tracking → **Calibrate eyes** (or the app menu). Thirteen dots, about half a minute, head
+still: nine are fitted (`gaze_calibration`), four others only judge the fit. A mean error of up to
+4° there is kept (twelve numbers in UserDefaults); then a ring follows the eyes, to check by
+looking around. Esc ends it. Where someone looked is not kept. Pure part: `EyeCalibration.swift`,
+`tools/test-eye-calibration.sh`. Nothing else uses the calibration yet. **Not tried on the
+headset yet.**

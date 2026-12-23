@@ -83,6 +83,9 @@ struct Shared {
     camera: Mutex<[CameraView; CAMERA_VIEWS]>,
     /// Passthrough: while set, the newest picture of the bottom pair is kept (in memory only).
     camera_keep: AtomicBool,
+    /// Eye tracking: asked for, and the newest look (yaw, pitch, a count of looks).
+    gaze_on: AtomicBool,
+    gaze: Mutex<([f32; 2], u32)>,
     camera_image: Mutex<CameraImage>,
     #[cfg(feature = "usb")]
     headset: Mutex<Option<Arc<crate::psvr2::usb::Headset>>>,
@@ -128,6 +131,8 @@ impl Shared {
             camera_threshold: AtomicU32::new(200),
             camera: Mutex::new(Default::default()),
             camera_keep: AtomicBool::new(false),
+            gaze_on: AtomicBool::new(false),
+            gaze: Mutex::new(([0.0; 2], 0)),
             camera_image: Mutex::new(CameraImage::default()),
             #[cfg(feature = "usb")]
             headset: Mutex::new(None),
@@ -341,6 +346,18 @@ impl Session {
         })
     }
 
+    /// Eye tracking on or off (the stream is only read while on; nothing of it is kept).
+    pub fn set_gaze(&self, on: bool) {
+        self.shared.gaze_on.store(on, Ordering::Release);
+    }
+
+    /// The newest look: (yaw left, pitch up) in degrees as the headset reports it, and a
+    /// count that moves with each new one. `None` before the first.
+    pub fn gaze(&self) -> Option<([f32; 2], u32)> {
+        let look = *self.shared.gaze.lock().unwrap_or_else(|e| e.into_inner());
+        (look.1 > 0).then_some(look)
+    }
+
     pub fn camera_view(&self, view: usize) -> Option<CameraView> {
         let views = self.shared.camera.lock().unwrap_or_else(|e| e.into_inner());
         views.get(view).filter(|v| v.frames > 0).cloned()
@@ -417,6 +434,7 @@ fn replay(shared: &Shared, path: &PathBuf, looping: bool) {
 #[cfg(feature = "usb")]
 mod usb {
     use super::*;
+    use crate::psvr2::gaze::Gaze;
     use crate::psvr2::protocol::READ_BUFFER_SIZE;
     use crate::psvr2::usb::{Headset, UsbError};
 
@@ -467,6 +485,47 @@ mod usb {
             }
             if !sleep_while_running(shared, RETRY) {
                 break;
+            }
+        }
+    }
+
+    /// The eyes: while asked for, keeps the newest look. A stream that fails stops eye
+    /// tracking only.
+    fn eyes(shared: &Shared, headset: &Headset, alive: &AtomicBool) {
+        let mut claimed = false;
+        let mut sent: Option<std::time::Instant> = None;
+        let mut buf = [0u8; 4096];
+        while shared.running() && alive.load(Ordering::Acquire) {
+            if !shared.gaze_on.load(Ordering::Acquire) {
+                sent = None;
+                thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+            // The stream stops by itself now and then: asked for again every second.
+            let due = sent.is_none_or(|at| at.elapsed() >= Duration::from_secs(1));
+            let read = (|| {
+                if !claimed {
+                    headset.claim_gaze()?;
+                    claimed = true;
+                }
+                if due {
+                    headset.start_gaze()?;
+                    sent = Some(std::time::Instant::now());
+                }
+                headset.read_gaze(&mut buf, READ_TIMEOUT)
+            })();
+            match read {
+                Ok(Some(n)) => {
+                    if let Some(angles) = Gaze::parse(&buf[..n]).and_then(|g| g.angles()) {
+                        let mut look = shared.gaze.lock().unwrap_or_else(|e| e.into_inner());
+                        *look = (angles, look.1.wrapping_add(1).max(1));
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    *shared.last_error.lock().unwrap() = Some(format!("eyes: {e}"));
+                    shared.gaze_on.store(false, Ordering::Release);
+                }
             }
         }
     }
@@ -657,6 +716,10 @@ mod usb {
             {
                 let (headset, alive) = (&headset, &alive);
                 s.spawn(move || cameras(shared, headset, alive));
+            }
+            {
+                let (headset, alive) = (&headset, &alive);
+                s.spawn(move || eyes(shared, headset, alive));
             }
             for stream in [Stream::Status, Stream::Slam] {
                 let (headset, alive) = (&headset, &alive);

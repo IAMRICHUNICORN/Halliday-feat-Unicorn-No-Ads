@@ -39,6 +39,25 @@ pub struct Gaze {
 }
 
 impl Gaze {
+    /// Where the eyes look, as (yaw to the wearer's left, pitch up) in degrees: the two eyes'
+    /// valid directions together. `None` while neither is (a blink).
+    pub fn angles(&self) -> Option<[f32; 2]> {
+        let mut sum = [0.0f32; 3];
+        for eye in [&self.left, &self.right] {
+            if eye.direction.valid {
+                for (s, v) in sum.iter_mut().zip(eye.direction.value) {
+                    *s += v;
+                }
+            }
+        }
+        let [x, y, z] = sum;
+        let length = (x * x + y * y + z * z).sqrt();
+        if length < 1e-6 || !length.is_finite() {
+            return None;
+        }
+        Some([x.atan2(z).to_degrees(), (y / length).asin().to_degrees()])
+    }
+
     /// `None` for anything that is not a whole gaze packet.
     pub fn parse(data: &[u8]) -> Option<Gaze> {
         if data.len() < PACKET_SIZE || &data[..2] != b"GS" {
@@ -138,6 +157,22 @@ mod tests {
         );
         assert_eq!(gaze.tracking_state, 2);
         assert_eq!(gaze.foveated[2], 0.5);
+    }
+
+    #[test]
+    fn looks_where_the_valid_eyes_look() {
+        let mut gaze = Gaze::default();
+        assert_eq!(gaze.angles(), None);
+        gaze.left.direction = Flagged {
+            valid: true,
+            value: [1.0, 0.0, 1.0],
+        };
+        gaze.right.direction = Flagged {
+            valid: false,
+            value: [0.0, 1.0, 0.0],
+        };
+        let [yaw, pitch] = gaze.angles().unwrap();
+        assert!((yaw - 45.0).abs() < 1e-3 && pitch.abs() < 1e-3);
     }
 
     #[test]

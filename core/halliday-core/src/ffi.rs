@@ -7,6 +7,7 @@
 use std::ffi::{CStr, c_char};
 
 use crate::psvr2::distortion::{self, DistortionMesh, Eye};
+use crate::psvr2::gaze_calibration::{Calibration, Sample};
 use crate::session::Session;
 
 /// NUL-terminated copy of [`crate::VERSION`], valid for the life of the program.
@@ -78,6 +79,95 @@ pub unsafe extern "C" fn halliday_session_set_camera(
     }
     // SAFETY: checked for null.
     unsafe { &*session }.0.set_camera(mode, threshold);
+}
+
+/// Eye tracking on or off.
+///
+/// # Safety
+/// `session` must be null or a live handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn halliday_session_set_gaze(session: *const HallidaySession, on: bool) {
+    if session.is_null() {
+        return;
+    }
+    // SAFETY: checked for null.
+    unsafe { &*session }.0.set_gaze(on);
+}
+
+/// The newest look in degrees, `out` = yaw (left), pitch (up), and a count that moves with
+/// each new one. False before the first.
+///
+/// # Safety
+/// `session` must be null or a live handle; `out` two writable floats, `count` a writable word.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn halliday_session_gaze(
+    session: *const HallidaySession,
+    out: *mut f32,
+    count: *mut u32,
+) -> bool {
+    if session.is_null() || out.is_null() || count.is_null() {
+        return false;
+    }
+    // SAFETY: checked for null; the caller gives room for two floats and a word.
+    let Some((angles, n)) = (unsafe { &*session }).0.gaze() else {
+        return false;
+    };
+    unsafe {
+        std::ptr::copy_nonoverlapping(angles.as_ptr(), out, 2);
+        *count = n;
+    }
+    true
+}
+
+/// Fits an eye calibration to `n` targets, each four numbers in `samples`: reported yaw and
+/// pitch, then the target's. Writes 12 numbers to `out`. False when it can't be fitted.
+///
+/// # Safety
+/// `samples` must be null or hold `4 * n` floats; `out` null or room for 12 doubles.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn halliday_gaze_fit(samples: *const f64, n: u32, out: *mut f64) -> bool {
+    if samples.is_null() || out.is_null() || n > 1000 {
+        return false;
+    }
+    // SAFETY: the caller gives 4 * n numbers.
+    let all = unsafe { std::slice::from_raw_parts(samples, 4 * n as usize) };
+    let samples: Vec<Sample> = all
+        .chunks_exact(4)
+        .map(|s| Sample {
+            reported: [s[0], s[1]],
+            target: [s[2], s[3]],
+        })
+        .collect();
+    let Some(fit) = Calibration::fit(&samples) else {
+        return false;
+    };
+    let coefficients = fit.coefficients();
+    // SAFETY: the caller gives room for 12.
+    unsafe { std::ptr::copy_nonoverlapping(coefficients.as_ptr(), out, coefficients.len()) };
+    true
+}
+
+/// Where the wearer looks for what the headset reports, by the 12 numbers of a fit.
+///
+/// # Safety
+/// `coefficients` must be null or 12 doubles; `yaw` and `pitch` null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn halliday_gaze_apply(
+    coefficients: *const f64,
+    yaw: *mut f64,
+    pitch: *mut f64,
+) {
+    if coefficients.is_null() || yaw.is_null() || pitch.is_null() {
+        return;
+    }
+    let mut all = [0.0; 12];
+    // SAFETY: checked for null; the caller gives 12 numbers and two writable ones.
+    unsafe {
+        std::ptr::copy_nonoverlapping(coefficients, all.as_mut_ptr(), all.len());
+        let got = Calibration::from_coefficients(all).apply([*yaw, *pitch]);
+        *yaw = got[0];
+        *pitch = got[1];
+    }
 }
 
 /// The head's position fused with the headset's accelerometer (on unless turned off).

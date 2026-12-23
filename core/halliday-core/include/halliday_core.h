@@ -129,6 +129,13 @@ void halliday_session_set_camera(const HallidaySession *session, uint32_t mode, 
 /* Writes up to max spots, brightest first. False for a view that has had no frame. */
 bool halliday_session_camera_view(const HallidaySession *session, uint32_t view, HallidayCameraView *info,
                                   HallidayCameraSpot *out, uint32_t max);
+/* Eye tracking. A look is yaw (left) and pitch (up) in degrees; the count moves with each new
+ * one. A calibration is 12 numbers fitted to targets of four each: reported yaw, pitch, then
+ * the target's yaw, pitch. */
+void halliday_session_set_gaze(const HallidaySession *session, bool on);
+bool halliday_session_gaze(const HallidaySession *session, float *out, uint32_t *count);
+bool halliday_gaze_fit(const double *samples, uint32_t n, double *out);
+void halliday_gaze_apply(const double *coefficients, double *yaw, double *pitch);
 /* The head's position fused with the headset's accelerometer (on unless turned off). */
 void halliday_session_set_head_fusion(const HallidaySession *session, bool on);
 /* Passthrough: keep the bottom cameras' newest picture (in memory only; off drops it), and copy

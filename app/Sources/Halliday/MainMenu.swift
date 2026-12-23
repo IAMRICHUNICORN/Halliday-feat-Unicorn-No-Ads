@@ -14,6 +14,7 @@ extension AppDelegate {
         if Updates.shared.available { appMenu.addItem(item("Check for Updates…", #selector(menuCheckForUpdates), "", [], target: self)) }
         appMenu.addItem(.separator())
         appMenu.addItem(item("Settings…", #selector(menuSettings), ",", .command, target: self))
+        appMenu.addItem(item("Calibrate Eyes…", #selector(menuCalibrateEyes), "", [], target: self))
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Hide \(name)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(.separator())
@@ -104,6 +105,7 @@ extension AppDelegate {
     @objc func menuCompanion() { showCompanion() }
     @objc func menuCheckForUpdates() { Updates.shared.checkNow() }
     @objc func menuSettings() { handleKey(".") }
+    @objc func menuCalibrateEyes() { startEyeCalibration() }
     @objc func menuReload() { focusedBrowser?.reloadPage() }
     @objc func menuHistory() { (focusedBrowser ?? openBrowser())?.showHistory() }
     @objc func menuZoomIn() { browser?.zoom(1) }

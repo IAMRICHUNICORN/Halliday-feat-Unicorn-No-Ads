@@ -165,6 +165,17 @@ final class Headset: @unchecked Sendable {
                           spots: spots.prefix(Int(min(info.spots, 48))).map { CameraSpot(x: $0.x, y: $0.y, area: Int($0.area), peak: Int($0.peak)) })
     }
 
+    /// Eye tracking on or off.
+    func setGaze(_ on: Bool) { halliday_session_set_gaze(session, on) }
+
+    /// The newest look (degrees, yaw left and pitch up) and a count that moves with each.
+    var gaze: (yaw: Double, pitch: Double, count: UInt32)? {
+        var angles: [Float] = [0, 0]
+        var count: UInt32 = 0
+        guard halliday_session_gaze(session, &angles, &count) else { return nil }
+        return (Double(angles[0]), Double(angles[1]), count)
+    }
+
     @discardableResult
     func setBrightness(_ value: Float) -> Bool { halliday_session_set_brightness(session, value) }
 
