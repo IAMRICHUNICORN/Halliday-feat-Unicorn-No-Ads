@@ -227,6 +227,12 @@ fetches) and links it into `tools/unzl.c`, a small unpacker the app bundle then 
 macOS. A build of Halliday without that step carries none of it. OpenZL is BSD licensed;
 Zstandard is BSD licensed and LZ4's library BSD 2-Clause.
 
+## UNICORN VR 0.4 (libav decoder)
+
+A fork of GAV PSVR2 Player for macOS (above, MIT). Ported: the FFmpeg/libav video decoding
+(`app/Sources/CUnicornDecode/`, `app/Sources/Halliday/UnicornVideo.swift`), built only with
+`make UNICORN=1`. FFmpeg comes from the builder's Homebrew and is not put in the app.
+
 ## Ad blocking lists and adblock-rust
 
 `tools/build-adblock.sh` downloads these when the app is built; none is in this repository.

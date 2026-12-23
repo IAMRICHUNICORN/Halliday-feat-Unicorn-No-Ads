@@ -8,7 +8,31 @@
   A fork of <a href="https://github.com/ThiagoTelho/halliday">Halliday by Thiago Telho</a> (MIT), with a libav video player from UNICORN VR and ad blocking in the VR browser.
 </p>
 
-> **Added in this fork:** a libav video player for local and web video (build with `make UNICORN=1 open`), ad blocking in the browser (some ads may still show), a choice of ads and VR player per site, and zoom and depth controls for 3D video. Early work, built from source; no app download is provided. Everything below describes the original Halliday unless it says otherwise.
+## About this fork
+
+This is a fork of [Halliday](https://github.com/ThiagoTelho/halliday) by [Thiago Telho](https://github.com/ThiagoTelho), who wrote the platform. Everything below the next heading but one describes his work, unless it says otherwise. The libav player comes from UNICORN VR 0.4, a fork of [GAV PSVR2 Player](https://github.com/GAVProject/gav-psvr2-player-mac) by Andrey Gerasimov. Ad blocking uses public filter lists and Brave's [adblock-rust](https://github.com/brave/adblock-rust). Licences: [LICENSE](LICENSE) and [THIRD-PARTY.md](THIRD-PARTY.md).
+
+Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app download is provided.
+
+## Changes in this fork
+
+**Added**
+- A libav video player for local and web video, including HLS
+- Ad blocking in the VR browser (some ads may still show)
+- Per site: ads blocked or allowed, and the page's VR player or Halliday's
+- A list of video qualities, and the video's name and size in the player bar
+- Zoom and depth controls for 3D video (not confirmed in the headset yet)
+
+**Fixed, confirmed in use**
+- Web video whose sound AVFoundation cannot read now plays with sound
+- The mouse stays in the headset after a browser window is closed
+- Two dots left over the video after the controls hide
+
+**Changed to fix a problem, not fully confirmed**
+- The mouse is locked again after macOS rearranges the displays
+- Black or pink flashes in browser pages: pages are captured by default
+- "Watch in VR" picks the page's main video, not a preview or a short clip
+- The companion window shows the headset's connection state
 
 <p align="center">
   <b>A free, open VR platform for the Mac.</b><br>
