@@ -5,6 +5,7 @@
 pub mod camera;
 pub mod distortion;
 mod distortion_lut;
+pub mod gaze;
 pub mod protocol;
 #[cfg(feature = "usb")]
 pub mod usb;

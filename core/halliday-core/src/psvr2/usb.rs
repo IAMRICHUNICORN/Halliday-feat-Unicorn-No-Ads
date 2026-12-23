@@ -265,6 +265,27 @@ impl Headset {
         )
     }
 
+    /// Claims the gaze interface; call once, before `start_gaze`.
+    pub fn claim_gaze(&self) -> Result<(), UsbError> {
+        self.handle
+            .claim_interface(protocol::GAZE_INTERFACE)
+            .map_err(usb("claim the gaze interface"))
+    }
+
+    /// Switches the eye-gaze stream on. It stops by itself now and then (a change of the
+    /// display signal, leaving passthrough): send it again while reading.
+    pub fn start_gaze(&self) -> Result<(), UsbError> {
+        self.send_command(report::SET_GAZE_STREAM, 1, &[])
+    }
+
+    /// Blocks until a gaze packet arrives (`gaze::Gaze::parse`).
+    pub fn read_gaze(&self, buf: &mut [u8], timeout: Duration) -> Result<Option<usize>, UsbError> {
+        timeout_is_none(
+            self.handle.read_bulk(protocol::GAZE_ENDPOINT, buf, timeout),
+            "read the gaze stream",
+        )
+    }
+
     /// Blocks until a SLAM record arrives. Returns its length, or `None` on timeout.
     pub fn read_slam(&self, buf: &mut [u8], timeout: Duration) -> Result<Option<usize>, UsbError> {
         timeout_is_none(
@@ -276,6 +297,7 @@ impl Headset {
 
 impl Drop for Headset {
     fn drop(&mut self) {
+        let _ = self.handle.release_interface(protocol::GAZE_INTERFACE);
         let _ = self.handle.release_interface(protocol::CAMERA_INTERFACE);
         let _ = self.handle.release_interface(protocol::SLAM_INTERFACE);
         let _ = self.handle.release_interface(protocol::STATUS_INTERFACE);

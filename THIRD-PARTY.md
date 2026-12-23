@@ -119,7 +119,8 @@ SOFTWARE.
 
 https://github.com/BnuuySolutions/PSVR2Toolkit
 
-Source of the camera (passthrough) and eye-tracking enable commands. Its README asks that eye-tracking
+Source of the camera (passthrough) and eye-tracking enable commands, and of the gaze packet's layout
+(`psvr2/gaze.rs`, from `hmd2_gaze.h`). Its README asks that eye-tracking
 data not be used commercially; Halliday respects that request.
 
 Licensed under the MIT License:

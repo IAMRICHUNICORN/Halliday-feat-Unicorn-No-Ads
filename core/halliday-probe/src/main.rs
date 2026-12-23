@@ -5,6 +5,9 @@
 //! halliday-probe info                       firmware and lens calibration
 //! halliday-probe stream [-s SECONDS] [-r FILE] [-n NOTE]
 //!                                           live status + pose, optionally recorded to FILE
+//! halliday-probe gaze [-s SECONDS] [-r FILE.csv] [--guide]
+//!                                           switch eye tracking on and report what arrives;
+//!                                           --guide speaks where to look (macOS `say`)
 //! halliday-probe replay FILE                statistics of a recording
 //! halliday-probe track FILE                 head-tracker prediction error over a recording
 //! halliday-probe score [-v SPEC]... [--ahead MS,...] [--per-file] FILE|DIR...
@@ -48,6 +51,7 @@ const USAGE: &str = "usage:
   halliday-probe blobs FILE.pgm [--threshold N]
   halliday-probe apk AndroidManifest.xml [--xml]
   halliday-probe hands DUMP.txt [--lag MS] [--fit] [--focal PX] [--mount] [--bottom-only] [--leds FILE] [--list]
+  halliday-probe gaze [-s SECONDS] [-r FILE.csv] [--guide]
   halliday-probe replay FILE
   halliday-probe track FILE
   halliday-probe score [-v NAME:KEY=VALUE,...]... [--ahead MS,...] [--per-file] FILE|DIR...
@@ -65,6 +69,7 @@ fn main() -> ExitCode {
         Some("list") => list(),
         Some("info") => info(),
         Some("stream") => stream(&args[1..]),
+        Some("gaze") => gaze(&args[1..]),
         Some("replay") => match args.get(1) {
             Some(path) => replay(path),
             None => Err("replay needs a FILE".into()),
@@ -349,6 +354,138 @@ fn read_loop(
             }
         }
     }
+}
+
+/// Where `--guide` asks the wearer to look, four seconds each, the head held still.
+const GUIDE: [&str; 6] = ["center", "left", "right", "up", "down", "close your eyes"];
+const GUIDE_STEP: f64 = 4.0;
+
+fn say(text: &str) {
+    println!("look: {text}");
+    // Spoken, because the wearer can't see the terminal. Silent where there is no `say`.
+    let _ = std::process::Command::new("say").arg(text).spawn();
+}
+
+fn gaze(args: &[String]) -> Result<(), Error> {
+    let mut seconds = 24.0f64;
+    let mut record: Option<&str> = None;
+    let mut guide = false;
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "-s" => seconds = rest.next().ok_or("-s needs SECONDS")?.parse()?,
+            "-r" => record = Some(rest.next().ok_or("-r needs a FILE")?),
+            "--guide" => guide = true,
+            other => return Err(format!("unknown option {other}").into()),
+        }
+    }
+    let headset = Headset::open()?;
+    headset.claim_gaze()?;
+    headset.start_gaze()?;
+    let mut csv = match record {
+        Some(path) => {
+            let mut file = BufWriter::new(File::create(path)?);
+            writeln!(
+                file,
+                "t,look,frame,calib,state,l_dir_ok,l_x,l_y,l_z,l_pupil_ok,l_pupil_mm,l_pos_ok,l_u,l_v,l_blink,r_dir_ok,r_x,r_y,r_z,r_pupil_ok,r_pupil_mm,r_pos_ok,r_u,r_v,r_blink,fov_x,fov_y,fov_z"
+            )?;
+            Some(file)
+        }
+        None => None,
+    };
+    let start = Instant::now();
+    let mut sent = start;
+    let mut printed = start;
+    let mut buf = [0u8; 4096];
+    let (mut packets, mut other) = (0u64, 0u64);
+    // Valid samples: direction, pupil size, pupil place (left, right).
+    let mut valid = [[0u64; 2]; 3];
+    let mut step = usize::MAX;
+    while start.elapsed().as_secs_f64() < seconds {
+        let t = start.elapsed().as_secs_f64();
+        let now_step = (t / GUIDE_STEP) as usize % GUIDE.len();
+        if guide && now_step != step {
+            step = now_step;
+            say(GUIDE[step]);
+        }
+        if sent.elapsed() >= Duration::from_secs(1) {
+            headset.start_gaze()?;
+            sent = Instant::now();
+        }
+        let Some(n) = headset.read_gaze(&mut buf, Duration::from_millis(200))? else {
+            continue;
+        };
+        let Some(g) = halliday_core::psvr2::gaze::Gaze::parse(&buf[..n]) else {
+            other += 1;
+            continue;
+        };
+        packets += 1;
+        for (side, eye) in [&g.left, &g.right].into_iter().enumerate() {
+            valid[0][side] += eye.direction.valid as u64;
+            valid[1][side] += eye.pupil_mm.valid as u64;
+            valid[2][side] += eye.pupil_position.valid as u64;
+        }
+        if let Some(file) = csv.as_mut() {
+            let look = if guide { GUIDE[step] } else { "" };
+            write!(
+                file,
+                "{t:.3},{look},{},{},{}",
+                g.frame, g.calibration_id, g.tracking_state
+            )?;
+            for eye in [&g.left, &g.right] {
+                let d = eye.direction.value;
+                let p = eye.pupil_position.value;
+                write!(
+                    file,
+                    ",{},{},{},{},{},{},{},{},{},{}",
+                    eye.direction.valid as u8,
+                    d[0],
+                    d[1],
+                    d[2],
+                    eye.pupil_mm.valid as u8,
+                    eye.pupil_mm.value,
+                    eye.pupil_position.valid as u8,
+                    p[0],
+                    p[1],
+                    eye.blink.value as u8
+                )?;
+            }
+            let f = g.foveated;
+            writeln!(file, ",{},{},{}", f[0], f[1], f[2])?;
+        }
+        if printed.elapsed() >= Duration::from_secs(1) {
+            printed = Instant::now();
+            for (name, eye) in [("L", &g.left), ("R", &g.right)] {
+                let d = eye.direction.value;
+                println!(
+                    "{name} dir {:6.3} {:6.3} {:6.3} {} | pupil {:.2} mm {} | at {:.3} {:.3} {}",
+                    d[0],
+                    d[1],
+                    d[2],
+                    if eye.direction.valid { "ok" } else { "--" },
+                    eye.pupil_mm.value,
+                    if eye.pupil_mm.valid { "ok" } else { "--" },
+                    eye.pupil_position.value[0],
+                    eye.pupil_position.value[1],
+                    if eye.pupil_position.valid { "ok" } else { "--" },
+                );
+            }
+        }
+    }
+    println!("{packets} gaze packets, {other} others in {seconds:.0} s");
+    for (name, [left, right]) in ["direction", "pupil size", "pupil place"]
+        .into_iter()
+        .zip(valid)
+    {
+        println!("valid {name}: left {left}, right {right}");
+    }
+    if packets == 0 {
+        println!("no gaze packets: is the headset on your head, and Halliday closed?");
+    }
+    if let Some(mut file) = csv {
+        file.flush()?;
+    }
+    Ok(())
 }
 
 fn replay(path: &str) -> Result<(), Error> {

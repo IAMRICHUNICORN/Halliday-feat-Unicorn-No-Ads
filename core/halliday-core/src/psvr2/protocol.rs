@@ -15,7 +15,7 @@ use thiserror::Error;
 pub const SLAM_INTERFACE: u8 = 3;
 pub const SLAM_ENDPOINT: u8 = 0x83;
 
-/// Eye-gaze stream (bulk IN). Not used yet.
+/// Eye-gaze stream (bulk IN). Read only by `halliday-probe gaze` so far.
 pub const GAZE_INTERFACE: u8 = 5;
 pub const GAZE_ENDPOINT: u8 = 0x85;
 
