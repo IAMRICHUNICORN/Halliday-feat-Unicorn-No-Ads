@@ -913,14 +913,14 @@ final class VideoPlayer {
     private static var ffmpegPath: String? { VideoConversion.ffmpeg }
 
     /// Repacks `source` (an MKV) into an MP4 in the caches folder: the picture is copied as it is,
-    /// the sound becomes AAC, and its first text subtitle track is written beside it as .srt. Kept
+    /// the sound becomes ALAC (lossless: nothing more is lost, whatever it was; AAC if that fails), and its first text subtitle track is written beside it as .srt. Kept
     /// for the next time the same file is opened. Nil if ffmpeg fails.
     private nonisolated static func repack(_ source: URL, ffmpeg: String) -> URL? {
         let fm = FileManager.default
         let folder = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("\(RuntimePaths.folderName)/Repacked")
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
         let attributes = try? fm.attributesOfItem(atPath: source.path)
-        let stamp = "\((attributes?[.size] as? Int) ?? 0)-\(Int((attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0))"
+        let stamp = "\((attributes?[.size] as? Int) ?? 0)-\(Int((attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0))-lossless"
         let base = folder.appendingPathComponent("\(source.deletingPathExtension().lastPathComponent)-\(stamp)")
         let out = base.appendingPathExtension("mp4")
         if fm.fileExists(atPath: out.path) { return out }
@@ -935,9 +935,11 @@ final class VideoPlayer {
             return p.terminationStatus == 0
         }
         let partial = base.appendingPathExtension("part.mp4")
-        let common = ["-i", source.path, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k"]
-        // HEVC must be tagged hvc1 for macOS to play it; the tag is refused for other codecs.
-        let done = run(common + ["-tag:v", "hvc1", partial.path]) || run(common + [partial.path])
+        let done = [["-c:a", "alac"], ["-c:a", "aac", "-b:a", "256k"]].contains { sound in
+            let common = ["-i", source.path, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy"] + sound
+            // HEVC must be tagged hvc1 for macOS to play it; the tag is refused for other codecs.
+            return run(common + ["-tag:v", "hvc1", partial.path]) || run(common + [partial.path])
+        }
         guard done, (try? fm.moveItem(at: partial, to: out)) != nil else {
             try? fm.removeItem(at: partial)
             return nil

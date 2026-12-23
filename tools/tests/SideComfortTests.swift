@@ -1,6 +1,6 @@
 import Foundation
 
-// "Side comfort": a 3D video goes flat when looked at from well to one side, not at a glance.
+// "Side comfort": a 3D video goes flat when looked at from well to one side, not at a stray reading.
 @MainActor @main struct SideComfortTests {
     static var failures = 0
     static func check(_ ok: Bool, _ what: String) {
@@ -22,9 +22,12 @@ import Foundation
         var c = SideComfort()
         look(&c, 1, eyes: 0)
         check(c.flatten == 0, "ahead: 3D")
-        look(&c, 0.1, eyes: 35)
+        look(&c, 0.02, eyes: 35)
         look(&c, 0.5, eyes: 0)
-        check(c.flatten == 0, "a glance changes nothing")
+        check(c.flatten == 0, "a stray reading changes nothing")
+        look(&c, 0.12, eyes: 35)
+        check(c.flatten == 1, "flat by the time the eyes have landed")
+        look(&c, 0.5, eyes: 0)
         look(&c, 1, eyes: 30)
         check(c.flatten == 1, "eyes to the side: flat")
         look(&c, 1, eyes: 19)

@@ -1113,7 +1113,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
 - Video extras: subtitles (the file's tracks through `AVPlayerItemLegibleOutput`, or an `.srt`
   beside the file: `SubtitleCue`; drawn by `SubtitlePanel`; C or the bar's button cycles), audio
   tracks, HDR tracks tone-mapped in `yuv_fs` (`YUVParams.range.w`), MKV repacked through ffmpeg when
-  it is installed (`VideoPlayer.repack`, into Caches/Halliday/Repacked). A video whose picture
+  it is installed (`VideoPlayer.repack`, into Caches/Halliday/Repacked; its sound, and a converted
+  video's, as lossless ALAC). A video whose picture
   macOS refuses (Finder shows no picture, AVPlayer plays the sound alone; its video track's
   `isPlayable` is false): HEVC labelled `hev1` (the same picture as `hvc1`, which alone macOS
   accepts; VLC takes both) whose `hvcC` holds its parameter sets is played as it is, through a

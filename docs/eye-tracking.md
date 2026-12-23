@@ -33,7 +33,7 @@ looking around. Esc ends it. Where someone looked is not kept. Pure part: `EyeCa
 
 A switch (Settings → Tracking, or the eyes button in the video's View drawer), off by default. While
 a 3D video around the viewer plays: eyes more than 22° to a side, or the look more than 38° from
-the video's straight ahead, and the right eye fades to the left eye's picture in 0.3 s; 3D returns
-within 16° and 30°. A glance under 0.15 s does nothing. Without a calibration the head alone is
+the video's straight ahead, and the right eye changes to the left eye's picture in 0.05 s (worn first with 0.3 s: the fade was seen); 3D returns
+within 16° and 30°. A reading under 0.03 s is noise. Without a calibration the head alone is
 used. `SideComfort.swift`, `tools/test-side-comfort.sh`. **The angles are a first guess, not tried
 on the headset yet.**

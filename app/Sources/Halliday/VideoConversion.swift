@@ -123,7 +123,7 @@ enum VideoConversion {
                                "-i", source.path, "-map", "0:v:0", "-map", "0:a:0?",
                                "-c:v", "hevc_videotoolbox", "-tag:v", "hvc1", "-b:v", "\(bitRate)", "-allow_sw", "1"]
                     + (tenBit ? ["-profile:v", "main10", "-pix_fmt", "p010le"] : ["-pix_fmt", "yuv420p"])
-                    + ["-c:a", "aac", "-b:a", "256k", "-map_metadata", "0", partial.path]
+                    + ["-c:a", "alac", "-map_metadata", "0", partial.path]
                 let pipe = Pipe()
                 p.standardOutput = pipe
                 p.standardError = FileHandle.nullDevice

@@ -9,10 +9,11 @@ struct SideComfort {
     static let eyesOut = 22.0, eyesBack = 16.0
     /// Degrees of the look (head and eyes) from the video's straight ahead, likewise.
     static let lookOut = 38.0, lookBack = 30.0
-    /// A glance shorter than this changes nothing.
-    static let dwell = 0.15
+    /// A look shorter than this is noise. Kept short so the change falls while the eyes (or the
+    /// head) are still moving, where it is not seen: a slow fade after they had landed was.
+    static let dwell = 0.03
     /// Seconds from 3D to flat and back.
-    static let fade = 0.3
+    static let fade = 0.05
     /// How long the last eye reading stands in during a blink.
     static let blink = 0.3
 
