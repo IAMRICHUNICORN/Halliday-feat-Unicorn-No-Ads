@@ -835,13 +835,12 @@ final class VideoPlayer {
     private func nextPicture() -> CVPixelBuffer? {
 #if UNICORN
         if let unicorn {
-            return player.flatMap { player in
-                var time = player.currentTime().seconds
-                if Settings.shared.smoothVideo, time.isFinite {
-                    time = smoothClock.time(player: time, host: CACurrentMediaTime(), rate: Double(player.rate))
-                }
-                return unicorn.frame(at: time)
+            guard let player else { return nil }
+            var time = player.currentTime().seconds
+            if Settings.shared.smoothVideo, time.isFinite {
+                time = smoothClock.time(player: time, host: CACurrentMediaTime(), rate: Double(player.rate))
             }
+            return unicorn.frame(at: time)
         }
 #endif
         guard let output, player != nil else { return nil }
