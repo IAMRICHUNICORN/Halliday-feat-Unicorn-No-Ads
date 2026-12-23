@@ -6,7 +6,7 @@ import Foundation
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let fresh = Settings(defaults: defaults)
-        precondition(fresh.gameSystemAudio && fresh.volume == 0.5)
+        precondition(fresh.gameSystemAudio && fresh.volume == 0.2)
         precondition(defaults.persistentDomain(forName: suite) == nil, "Reading defaults must not persist them")
         defaults.set(Float(0.7), forKey: "volume")
         defaults.set(Float(0.2), forKey: "soundVolume")

@@ -533,7 +533,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   were traced to an array sampler on a 2D view (`KL_VK_TARGET_VIEWS_AS_ARRAY`, off unless
   an app's `settings.json` asks for it: it would break an engine that samples its targets as
   plain 2D).
-  Halliday has a master volume (`Settings.volume`, half until the user sets it, remembered;
+  Halliday has a master volume (`Settings.volume`, a fifth until the user sets it, remembered;
   `AppDelegate.applyVolume` gives it to the video player, to a Quest app's player through the
   runner's `KL_AUDIO_VOLUME_FILE`, read four times a second, written by `QuestApps.setVolume`,
   and to the interface sounds under their own level): a slider in quick settings and on the
