@@ -152,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     private var homeOffset: SIMD3<Float>?
     private var homeWasShown = false
     private var eyeCalibration: EyeCalibrationScreen?
+    private let sideComfort = SideComfortDriver()
     /// Each browser window's tabs, toolbar and address bar, above its page (by window number).
     private var browserBars: [Int: BrowserBar] = [:]
     /// The bar being typed in, else the current browser's.
@@ -5079,6 +5080,7 @@ if !open, passthroughForVideo {
         continueResize()
         updateResizeHandle(head: head)
         updateEyeCalibration(head: head)
+        if eyeCalibration == nil { sideComfort.update(renderer: renderer, headset: view.source.name == "headset" ? usb?.headset : nil, head: head) }
         updateBrowserBar()
         // Only the frontmost panel under the pointer hovers; a held control keeps the pointer.
         var onDock = false

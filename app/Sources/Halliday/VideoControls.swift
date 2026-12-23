@@ -162,6 +162,9 @@ final class VideoControls: VRPanel {
             video.setQuality(next)
             onInfo?("Loading \(next)p")
         case "recenter": onRecenter?()
+        case "comfort":
+            video.toggleSideComfort()
+            onInfo?("Side comfort: \(Settings.shared.sideComfort ? "on" : "off")")
         case "sharp":
             video.toggleSharp()
             onInfo?("Sharp: \(Settings.shared.sharpVideo ? "on" : "off")")
@@ -270,6 +273,8 @@ final class VideoViewPanel: VRPanel {
         var smooth: Bool?
         /// "Sharp" on or off (nil: a flat screen, where it doesn't act).
         var sharp: Bool?
+        /// "Side comfort" on or off (nil: not a 3D video around the viewer).
+        var comfort: Bool?
         /// The list of qualities is out, in place of the drawer's other controls.
         var picking = false
     }
@@ -311,6 +316,7 @@ final class VideoViewPanel: VRPanel {
                       quality: video.qualities.count > 1 ? "\(video.quality)p" : nil,
                       qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
                       sharp: video.format.projection == 3 ? nil : Settings.shared.sharpVideo,
+                      comfort: video.format.stereo != 0 && video.format.projection != 3 ? Settings.shared.sideComfort : nil,
                       picking: model.picking && video.qualities == model.qualities)
     }
 
@@ -373,6 +379,11 @@ final class VideoViewPanel: VRPanel {
             let w = NightGlass.textSize("Sharp", style: .label).width + 28
             button(ctx, "sharp", "Sharp", CGRect(x: end - w, y: y + 2, width: w, height: 40), kind: sharp ? .main : .plain)
             end -= w + 8
+        }
+        if let comfort = model.comfort {
+            iconButton(ctx, "comfort", "eyes", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 15,
+                       tint: comfort ? NightGlass.accent : nil)
+            end -= 48
         }
         // A video made for passthrough: which backdrop of it is the room's (each click the next).
         if let backdrop = model.backdrop {

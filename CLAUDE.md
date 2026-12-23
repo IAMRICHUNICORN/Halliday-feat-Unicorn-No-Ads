@@ -1108,6 +1108,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   `Settings.sharpVideo`): the sphere is sampled with a five-sample Catmull-Rom (`sharp_video`)
   instead of bilinear; it costs GPU time in the scene pass (`scene=` in `[stat]`). Test:
   `tools/test-sharp-video.sh`. Not judged on the headset yet.
+- Eyes (docs/eye-tracking.md): "Calibrate eyes" (`EyeCalibration.swift`, `EyeCalibrationPanel.swift`)
+  and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, off by default).
 - Video extras: subtitles (the file's tracks through `AVPlayerItemLegibleOutput`, or an `.srt`
   beside the file: `SubtitleCue`; drawn by `SubtitlePanel`; C or the bar's button cycles), audio
   tracks, HDR tracks tone-mapped in `yuv_fs` (`YUVParams.range.w`), MKV repacked through ffmpeg when

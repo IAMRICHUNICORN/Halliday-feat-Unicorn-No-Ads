@@ -152,3 +152,48 @@ final class EyeCalibrationScreen {
         return GazeDirection(yaw: yaw, pitch: pitch)
     }
 }
+
+/// "Side comfort" while a 3D video plays: the eyes are read (when calibrated) and the video
+/// goes flat for a look to the side.
+@MainActor
+final class SideComfortDriver {
+    private var comfort = SideComfort()
+    private var seen: UInt32 = 0
+    private var reading = false
+
+    func update(renderer: Renderer, headset: Headset?, head: HeadPose) {
+        let sphere = renderer.videoSphere
+        guard Settings.shared.sideComfort, let sphere, sphere.stereo != 0 else {
+            stop(headset)
+            comfort = SideComfort()
+            renderer.videoFlatten = 0
+            return
+        }
+        let fit = EyeCalibrationStore(defaults: .standard).coefficients
+        var eyeYaw: Double?
+        var eyePitch = 0.0
+        if let headset, let fit {
+            headset.setGaze(true)
+            reading = true
+            if let read = headset.gaze, read.count != seen {
+                seen = read.count
+                var yaw = read.yaw, pitch = read.pitch
+                halliday_gaze_apply(fit, &yaw, &pitch)
+                (eyeYaw, eyePitch) = (yaw, pitch)
+            }
+        }
+        let flatten = comfort.tick(now: CACurrentMediaTime(), eyeYaw: eyeYaw) { eyes in
+            // Where the look falls in the video, as the shader turns it.
+            let yaw = Float(eyes * .pi / 180), pitch = Float(eyePitch * .pi / 180)
+            let ahead = SIMD3<Float>(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
+            let v = sphere.tilt.act(sphere.orientation.inverse.act(head.orientation.act(ahead)))
+            return Double(atan2(v.x, -v.z)) * 180 / .pi
+        }
+        renderer.videoFlatten = Float(flatten)
+    }
+
+    private func stop(_ headset: Headset?) {
+        if reading { headset?.setGaze(false) }
+        reading = false
+    }
+}

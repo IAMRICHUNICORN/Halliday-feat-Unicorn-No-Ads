@@ -61,6 +61,10 @@ final class VideoPlayer {
         Settings.shared.sharpVideo.toggle()
         if format.projection != 3, target != nil { updateSphere() }
     }
+    /// "Side comfort" on or off, kept for the next video.
+    func toggleSideComfort() {
+        Settings.shared.sideComfort.toggle()
+    }
     /// FFmpeg decodes this video's picture: "Smooth" acts only then.
     var canSmooth: Bool {
 #if UNICORN

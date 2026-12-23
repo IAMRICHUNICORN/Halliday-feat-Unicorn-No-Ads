@@ -695,6 +695,8 @@ final class Renderer {
     /// Halliday's interface is up over the video: a 3D one is shown flat (the left eye's
     /// picture to both eyes) and dimmed meanwhile, so its depth doesn't fight the panels.
     var videoUnderInterface = false
+    /// "Side comfort": how far the right eye is given the left picture (0...1).
+    var videoFlatten: Float = 0
     /// A game's skybox (shown while it loads), when no video is around the viewer.
     var gameSkybox: VideoSphere?
     /// What surrounds the viewer: a video, else a game's skybox.
@@ -974,7 +976,7 @@ final class Renderer {
             videoFromWorld: sphere.map { simd_float4x4($0.orientation.inverse) } ?? matrix_identity_float4x4,
             videoParams: sphere.map { SIMD4(Float($0.projection + 1), Float($0.stereo), $0.fisheyeFovDeg * .pi / 180, $0.zoom) } ?? .zero,
             videoTilt: sphere.map { simd_float4x4($0.tilt) } ?? matrix_identity_float4x4,
-            videoView: videoUnderInterface && (videoSphere?.stereo ?? 0) != 0 ? SIMD4(1, 0.7, 0, 0) : SIMD4(0, 1, 0, (sphere?.depth ?? 0) * .pi / 180),
+            videoView: videoUnderInterface && (videoSphere?.stereo ?? 0) != 0 ? SIMD4(1, 0.7, 0, 0) : SIMD4(0, 1, videoFlatten, (sphere?.depth ?? 0) * .pi / 180),
             videoKey: sphere?.key ?? .zero,
             videoKeyFit: sphere.map { SIMD4($0.keyFit.x, $0.keyFit.y, $0.keyFit.z, $0.sharp ? 1 : 0) } ?? .zero,
             saberStart: saber.map { SIMD4($0.start, $0.hidesRing ? 2 : 1) } ?? .zero,

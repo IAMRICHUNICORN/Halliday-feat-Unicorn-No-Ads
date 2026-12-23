@@ -57,6 +57,10 @@ final class Settings {
     var sharpVideo: Bool {
         didSet { defaults.set(sharpVideo, forKey: "sharpVideo"); changed() }
     }
+    /// The video player's "Side comfort" (SideComfort.swift).
+    var sideComfort: Bool {
+        didSet { defaults.set(sideComfort, forKey: "sideComfort"); changed() }
+    }
     /// The video player's "Smooth" (SmoothClock.swift).
     var smoothVideo: Bool {
         didSet { defaults.set(smoothVideo, forKey: "smoothVideo"); changed() }
@@ -330,6 +334,7 @@ final class Settings {
         drawPages = defaults.bool(forKey: "drawPages")
         smoothVideo = defaults.bool(forKey: "smoothVideo")
         sharpVideo = defaults.bool(forKey: "sharpVideo")
+        sideComfort = defaults.bool(forKey: "sideComfort")
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []

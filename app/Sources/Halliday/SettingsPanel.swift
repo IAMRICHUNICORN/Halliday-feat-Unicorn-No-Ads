@@ -48,6 +48,7 @@ final class SettingsPanel: VRPanel {
         case "page:tracking": showingGameImage = false; showingTracking = true; showingFOV = false
         case "page:fov": showingGameImage = false; showingTracking = false; showingFOV = true
         case "tracking:eyes": onCalibrateEyes?()
+        case "tracking:comfort": settings.sideComfort.toggle()
         case "tracking:led": settings.senseLEDFeedback.toggle()
         case "tracking:motion": settings.senseMotionCompensation.toggle()
         case "game:hud": settings.gamePerformanceHUD.toggle()
@@ -251,8 +252,11 @@ final class SettingsPanel: VRPanel {
             self.toggle(ctx, "tracking:motion", self.settings.senseMotionCompensation, CGRect(x: r.maxX - 74, y: r.midY - 17, width: 60, height: 34))
         }
         let calibrated = EyeCalibrationStore(defaults: .standard).coefficients != nil
-        _ = row(ctx, "Eye tracking", "eye", (0x8FE39B, 0x2E9E5C), ids: ["tracking:eyes"], x: rx, y: eyes, width: rw) { r in
+        let comfort = row(ctx, "Eye tracking", "eye", (0x8FE39B, 0x2E9E5C), ids: ["tracking:eyes"], x: rx, y: eyes, width: rw) { r in
             self.button(ctx, "tracking:eyes", calibrated ? "Recalibrate" : "Calibrate eyes", CGRect(x: r.maxX - 14 - 170, y: r.midY - 20, width: 170, height: 40))
+        }
+        _ = row(ctx, "Side comfort (3D video)", "eyes", (0x9AA6FF, 0x4A55C9), ids: ["tracking:comfort"], x: rx, y: comfort, width: rw) { r in
+            self.toggle(ctx, "tracking:comfort", self.settings.sideComfort, CGRect(x: r.maxX - 74, y: r.midY - 17, width: 60, height: 34))
         }
     }
 

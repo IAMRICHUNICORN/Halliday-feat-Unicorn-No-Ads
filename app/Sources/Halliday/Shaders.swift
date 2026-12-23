@@ -30,7 +30,7 @@ struct SceneUniforms {
     float4x4 videoFromWorld; // inverse of the sphere's orientation
     float4 videoParams;      // x: projection + 1 (1 = 360, 2 = 180, 3 = fisheye; 0 = off), y: stereo (0 mono, 1 SBS, 2 TB), z: fisheye FOV (rad), w: zoom (1 = as filmed)
     float4x4 videoTilt;      // where the viewer's "straight ahead" looks in the video (the sticks' tilt)
-    float4 videoView;        // x: 1 = both eyes see the left eye's picture (the interface is up over a 3D video), y: brightness
+    float4 videoView;        // x: 1 = both eyes see the left eye's picture (the interface is up over a 3D video), y: brightness, z: the right eye's share of the left picture
     float4 videoKey;         // a video made for passthrough: rgb the colour that stands for "the room here"; w: 0 off, 1 keyed by that colour, 2 by darkness, 3 by greyness (r: its brightness), 4 a mask in the frame's lower half, 5 in its right half, 6 the backdrop's own colour as found in the video (rgb)
     float4 videoKeyFit;      // w: 1 = "Sharp" (bicubic, `sharp_video`); for 6: x, y: how far from the backdrop's colour a pixel is still the room's, and from where it is all the video's own (0, 0: no backdrop found); z: how much brightness counts beside hue
     // The saber (Halliday's pointer beam, Night Glass).
@@ -1030,6 +1030,19 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
             color = sharp_video(videoTexture, smp, uv, lo, hi);
         } else {
             color = videoTexture.sample(smp, uv, level(0.0)).rgb;
+        }
+        // "Side comfort" (SideComfort.swift): the right eye fades to the left eye's picture.
+        if (u.videoView.z > 0.001 && u.videoView.x < 0.5 && eye > 0.5 && stereo != 0 && !outside && !beyond) {
+            float2 back = stereo == 1 ? float2(-0.5, 0.0) : float2(0.0, -0.5);
+            if (masked) back *= u.videoKey.w > 4.5 ? float2(0.5, 1.0) : float2(1.0, 0.5);
+            float3 one;
+            if (u.videoKeyFit.w > 0.5 && !masked) {
+                float2 hi = stereo == 1 ? float2(0.5, 1.0) : float2(1.0, 0.5);
+                one = sharp_video(videoTexture, smp, uv + back, float2(0.0), hi);
+            } else {
+                one = videoTexture.sample(smp, uv + back, level(0.0)).rgb;
+            }
+            color = mix(color, one, u.videoView.z);
         }
         // A video made for passthrough: its backdrop is one flat colour (or black), and the
         // room belongs there. Keyed on the colour's hue, whatever its brightness (a cone around

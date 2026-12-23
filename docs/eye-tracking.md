@@ -27,5 +27,13 @@ Settings → Tracking → **Calibrate eyes** (or the app menu). Thirteen dots, a
 still: nine are fitted (`gaze_calibration`), four others only judge the fit. A mean error of up to
 4° there is kept (twelve numbers in UserDefaults); then a ring follows the eyes, to check by
 looking around. Esc ends it. Where someone looked is not kept. Pure part: `EyeCalibration.swift`,
-`tools/test-eye-calibration.sh`. Nothing else uses the calibration yet. **Not tried on the
-headset yet.**
+`tools/test-eye-calibration.sh`. First worn 2026-12-23: 1.0° at the check dots.
+
+## Side comfort
+
+A switch (Settings → Tracking, or the eyes button in the video's View drawer), off by default. While
+a 3D video around the viewer plays: eyes more than 22° to a side, or the look more than 38° from
+the video's straight ahead, and the right eye fades to the left eye's picture in 0.3 s; 3D returns
+within 16° and 30°. A glance under 0.15 s does nothing. Without a calibration the head alone is
+used. `SideComfort.swift`, `tools/test-side-comfort.sh`. **The angles are a first guess, not tried
+on the headset yet.**
