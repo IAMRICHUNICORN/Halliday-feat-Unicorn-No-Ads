@@ -2,7 +2,13 @@
   <img src="docs/images/icon.png" width="144" height="144" alt="Halliday's icon: a dark VR headset with a fabric strap on a light tile">
 </p>
 
-<h1 align="center">Halliday</h1>
+<h1 align="center">Halliday feat. Unicorn No Ads</h1>
+
+<p align="center">
+  A fork of <a href="https://github.com/ThiagoTelho/halliday">Halliday by Thiago Telho</a> (MIT), with a libav video player from UNICORN VR and ad blocking in the VR browser.
+</p>
+
+> **Added in this fork:** a libav video player for local and web video (build with `make UNICORN=1 open`), ad blocking in the browser (some ads may still show), a choice of ads and VR player per site, and zoom and depth controls for 3D video. Early work, built from source; no app download is provided. Everything below describes the original Halliday unless it says otherwise.
 
 <p align="center">
   <b>A free, open VR platform for the Mac.</b><br>
