@@ -550,7 +550,7 @@ final class WindowManager {
     /// changes are the display capture's changed rectangles that fall on it, at each look (15 a
     /// second): in 8 looks of the last second, it is busy.
     private func updateOwnCaptures() {
-        guard !Self.sharedCaptureOnly else { return }
+        guard !Self.sharedCaptureOnly, !capturePaused else { return }
         let now = CACurrentMediaTime()
         let changes = displayStream?.takeChanges() ?? []
         let bounds = display?.bounds
@@ -694,6 +694,7 @@ final class WindowManager {
         // window is refreshed 60 times a second at most, the windows in
         // turn so that their copies don't land in the same frame; an immersive page's frames
         // (`capturesEveryFrame`) are each one the view itself and are never held back.
+        applyCapturePause()
         let now = CACurrentMediaTime()
         captureTurn &+= 1
         func due(_ last: Double, turn: Int) -> Bool {
@@ -752,7 +753,8 @@ final class WindowManager {
         blit?.endEncoding() // before the display's copy below, which opens a pass of its own
         // The virtual display's capture is only copied while something shows a region of it (a
         // frame that arrives meanwhile waits: the next popup starts from the newest one).
-        let displayNeeded = !popups.isEmpty || capturesEveryFrame || windows.contains(where: { !$0.hasOwnPicture && $0.page == nil })
+        let displayNeeded = !capturePaused
+            && (!popups.isEmpty || capturesEveryFrame || windows.contains(where: { !$0.hasOwnPicture && $0.page == nil }))
         displayStream?.setIdle(!displayNeeded)
         // With windows drawn from their own layers the display's capture is not kept idle but
         // ended when nothing needs it (an idle one still brings the recording indicator), and
@@ -826,6 +828,35 @@ final class WindowManager {
     /// and stop taking the pointer; they come back when it closes.
     var windowsHidden = false {
         didSet { if windowsHidden != oldValue { updateLayers() } }
+    }
+
+    /// No captures behind a video or a photo (TheaterCapture.swift).
+    private var capturePaused: Bool { TheaterCapture.paused(windowsHidden: windowsHidden, immersivePage: capturesEveryFrame) }
+    /// The display's capture was ended for that: started again once the windows are back.
+    private var resumeDisplayCapture = false
+
+    /// Ends every window's capture, or brings the display's back (the windows' own return
+    /// through `updateOwnCaptures`).
+    private func applyCapturePause() {
+        if capturePaused {
+            for w in windows where w.stream != nil { stopOwnCapture(w) }
+            if let stream = displayStream {
+                stream.stop()
+                displayStream = nil
+                resumeDisplayCapture = true
+                log("[capture] paused: a video or a photo has the view")
+            }
+        } else if resumeDisplayCapture, !displayStarting {
+            resumeDisplayCapture = false
+            if displayStream == nil, !windows.isEmpty {
+                displayStarting = true
+                Task { @MainActor [weak self] in
+                    let started = await self?.startDisplayCapture() ?? false
+                    self?.displayStarting = false
+                    log("[capture] resumed: \(started ? "windows are captured again" : "the display couldn't be captured")")
+                }
+            }
+        }
     }
 
     /// Layers of the scene's content (e.g. a movie screen), drawn with the windows.

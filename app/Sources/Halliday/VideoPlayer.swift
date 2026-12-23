@@ -53,6 +53,7 @@ final class VideoPlayer {
 
     // Audio tracks and subtitles (ROADMAP W6): the file's own, and an .srt file beside it.
     private var item: AVPlayerItem?
+    private var cadence = VideoCadence()
     private var audible: AVMediaSelectionGroup?
     private var legible: AVMediaSelectionGroup?
     private var legibleOptions: [AVMediaSelectionOption] = []
@@ -768,7 +769,9 @@ final class VideoPlayer {
     /// Converts the newest decoded frame into `target` (called before each rendered frame).
     private func update(_ cb: MTLCommandBuffer) {
         tickSubtitles()
-        guard let pixels = nextPicture(), let cache = textureCache else { return }
+        let next = nextPicture()
+        if isPlaying, let line = cadence.frame(newPicture: next != nil) { log("[video] cadence: \(line)") }
+        guard let pixels = next, let cache = textureCache else { return }
         let w = CVPixelBufferGetWidth(pixels), h = CVPixelBufferGetHeight(pixels)
         let tenBit = CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
             || CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_420YpCbCr10BiPlanarFullRange

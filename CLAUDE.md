@@ -1191,6 +1191,9 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   (`--app halliday:games`; `--games-choose` skips the first-time screen without writing anything; `--sample-games` shows
   example games);
   Play opens `gamehub://launch/steam/<id>`.
+- While a video or a photo has the view nothing of the windows is captured (`TheaterCapture.swift`;
+  an immersive page excepted): a capture behind a web video cost frames. `[video] cadence:` in the
+  log counts how many frames each picture stayed (`VideoCadence.swift`; `tools/test-theater-capture.sh`).
 - `VideoPlayer.swift` (O): resume positions of local files in UserDefaults; AVPlayer → YUV → GPU conversion; `Renderer.videoSphere` (360/180/fisheye)
   or a cinema `QuadLayer` with `stereo`. Debug: `--video FILE` opens a file at launch.
 - `WindowPicker.swift`: the M panel, a `VRPanel`: every window with its state (in VR, ready,
