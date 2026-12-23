@@ -852,6 +852,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   overlay of the page, and stamped with the pose id along the top edge, 12 squares in from the left
   (`STAMP_OFFSET` in the bridge = `AppDelegate.stampOffset`): the page fills the window up to its
   rounded top corners, which clip anything in the corner.
+  A page's full screen stays in the window (`app/Resources/page-fullscreen.js`,
+  `tools/test-page-fullscreen.sh`): WebKit's own window is not shown in the headset.
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and
   `XRMediaBinding` video layers are composited by `GLCompositor` (or, for WebGPU, shown from the
   bridge's own canvas) and stamped like a base layer. The stamp's squares sit at exact multiples of

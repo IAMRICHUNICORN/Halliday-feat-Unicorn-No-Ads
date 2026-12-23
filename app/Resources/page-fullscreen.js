@@ -1,0 +1,54 @@
+// A page's "full screen" stays in the browser's window. WebKit's own moves the element to a
+// window of its own, which the headset doesn't show: the video slid out of view. Here the
+// element covers the page instead (in the top layer, so no transformed parent holds it), and
+// the page is told what it would be told.
+(() => {
+  if (window.__hallidayFullscreen) return;
+  window.__hallidayFullscreen = true;
+  let current = null, before = null;
+  const tell = (el) => {
+    for (const name of ["fullscreenchange", "webkitfullscreenchange"])
+      (el.isConnected ? el : document).dispatchEvent(new Event(name, { bubbles: true }));
+    window.dispatchEvent(new Event("resize"));
+  };
+  const leave = () => {
+    const el = current;
+    if (!el) return Promise.resolve();
+    current = null;
+    try { el.hidePopover(); } catch {}
+    for (const [name, value] of Object.entries(before)) {
+      if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+    }
+    tell(el);
+    return Promise.resolve();
+  };
+  const enter = function () {
+    if (current === this) return Promise.resolve();
+    leave();
+    current = this;
+    before = { style: this.getAttribute("style"), popover: this.getAttribute("popover") };
+    this.setAttribute("popover", "manual");
+    this.setAttribute("style", (before.style ? before.style + ";" : "") +
+      "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;" +
+      "max-width:none!important;max-height:none!important;min-width:0!important;margin:0!important;" +
+      "padding:0!important;border:0!important;transform:none!important;background:#000!important;" +
+      "object-fit:contain!important;z-index:2147483647!important");
+    try { this.showPopover(); } catch {}
+    tell(this);
+    return Promise.resolve();
+  };
+  const set = (object, name, value) => Object.defineProperty(object, name, { configurable: true, writable: true, value });
+  const get = (object, name, read) => Object.defineProperty(object, name, { configurable: true, get: read });
+  for (const name of ["requestFullscreen", "webkitRequestFullscreen", "webkitRequestFullScreen"]) set(Element.prototype, name, enter);
+  if (window.HTMLVideoElement) {
+    for (const name of ["webkitEnterFullscreen", "webkitEnterFullScreen"]) set(HTMLVideoElement.prototype, name, enter);
+    for (const name of ["webkitExitFullscreen", "webkitExitFullScreen"]) set(HTMLVideoElement.prototype, name, leave);
+    get(HTMLVideoElement.prototype, "webkitSupportsFullscreen", () => true);
+    get(HTMLVideoElement.prototype, "webkitDisplayingFullscreen", function () { return current === this; });
+  }
+  for (const name of ["exitFullscreen", "webkitExitFullscreen", "webkitCancelFullScreen"]) set(Document.prototype, name, leave);
+  for (const name of ["fullscreenElement", "webkitFullscreenElement", "webkitCurrentFullScreenElement"]) get(Document.prototype, name, () => current);
+  for (const name of ["fullscreen", "webkitIsFullScreen"]) get(Document.prototype, name, () => current !== null);
+  for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled"]) get(Document.prototype, name, () => true);
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") leave(); }, true);
+})();
