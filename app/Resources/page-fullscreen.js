@@ -15,6 +15,7 @@
     const el = current;
     if (!el) return Promise.resolve();
     current = null;
+    console.warn("halliday: page full screen off");
     try { el.hidePopover(); } catch {}
     for (const [name, value] of Object.entries(before)) {
       if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
@@ -26,6 +27,7 @@
     if (current === this) return Promise.resolve();
     leave();
     current = this;
+    console.warn("halliday: page full screen on " + this.tagName);
     before = { style: this.getAttribute("style"), popover: this.getAttribute("popover") };
     this.setAttribute("popover", "manual");
     this.setAttribute("style", (before.style ? before.style + ";" : "") +
