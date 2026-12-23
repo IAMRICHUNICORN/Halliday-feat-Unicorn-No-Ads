@@ -140,7 +140,6 @@ final class BrowserWindow: NSObject {
 
     static let bridgeScript = resourceScript("webxr-bridge")
     static let videoFinderScript = resourceScript("video-finder")
-    static let pageFullscreenScript = resourceScript("page-fullscreen")
 
     init(startURL: URL? = nil, runAfterLoad: String? = nil) {
         // Titled (so it behaves as a normal window) but with the page under an invisible title bar:
@@ -172,9 +171,6 @@ final class BrowserWindow: NSObject {
         if let s = Self.bridgeScript {
             c.addUserScript(WKUserScript(source: s, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
-        if let s = Self.pageFullscreenScript {
-            c.addUserScript(WKUserScript(source: s, injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        }
         if let s = Self.videoFinderScript {
             c.addUserScript(WKUserScript(source: s, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
         }
@@ -194,7 +190,7 @@ final class BrowserWindow: NSObject {
             config.websiteDataStore = .default()
         }
         config.mediaTypesRequiringUserActionForPlayback = []
-        config.preferences.isElementFullscreenEnabled = false // page-fullscreen.js instead
+        config.preferences.isElementFullscreenEnabled = true
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
         return config
     }

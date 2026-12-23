@@ -90,10 +90,10 @@ $(BUILD)/halliday: $(SWIFT_SRCS) $(CORE_LIB) $(SPARKLE) core/halliday-core/inclu
 		$(UNICORN_FLAGS) \
 		$(SWIFT_SRCS) -o $@
 
-$(APP): $(BUILD)/halliday $(VRCLIENT) LICENSE THIRD-PARTY.md tools/collect-licenses.sh app/Info.plist app/Resources/webxr-bridge.js app/Resources/video-finder.js app/Resources/page-fullscreen.js app/Resources/AppIcon.icns app/Halliday-dev.entitlements docs/extensions.md $(wildcard extensions/example/*) $(wildcard app/Resources/fsr1/*) $(wildcard app/Resources/amd-optical-flow/*) $(wildcard app/Resources/spacewarp/*) $(QUEST_RUNTIME_SOURCES)
+$(APP): $(BUILD)/halliday $(VRCLIENT) LICENSE THIRD-PARTY.md tools/collect-licenses.sh app/Info.plist app/Resources/webxr-bridge.js app/Resources/video-finder.js app/Resources/AppIcon.icns app/Halliday-dev.entitlements docs/extensions.md $(wildcard extensions/example/*) $(wildcard app/Resources/fsr1/*) $(wildcard app/Resources/amd-optical-flow/*) $(wildcard app/Resources/spacewarp/*) $(QUEST_RUNTIME_SOURCES)
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp app/Info.plist $(APP)/Contents/Info.plist
-	cp app/Resources/webxr-bridge.js app/Resources/video-finder.js app/Resources/page-fullscreen.js app/Resources/AppIcon.icns $(APP)/Contents/Resources/
+	cp app/Resources/webxr-bridge.js app/Resources/video-finder.js app/Resources/AppIcon.icns $(APP)/Contents/Resources/
 	rm -rf $(APP)/Contents/Resources/fsr1 && cp -R app/Resources/fsr1 $(APP)/Contents/Resources/fsr1
 	rm -rf $(APP)/Contents/Resources/amd-optical-flow $(APP)/Contents/Resources/spacewarp
 	cp -R app/Resources/amd-optical-flow app/Resources/spacewarp $(APP)/Contents/Resources/

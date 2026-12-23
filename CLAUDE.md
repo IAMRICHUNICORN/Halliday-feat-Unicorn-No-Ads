@@ -852,8 +852,6 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   overlay of the page, and stamped with the pose id along the top edge, 12 squares in from the left
   (`STAMP_OFFSET` in the bridge = `AppDelegate.stampOffset`): the page fills the window up to its
   rounded top corners, which clip anything in the corner.
-  A page's full screen stays in the window (`app/Resources/page-fullscreen.js`,
-  `tools/test-page-fullscreen.sh`): WebKit's own window is not shown in the headset.
   A stream's sound is AVPlayer's, from a quality up to 720p with "Best sound"
   (`StreamSound.swift`, `tools/test-stream-sound.sh`), else the lowest.
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and
