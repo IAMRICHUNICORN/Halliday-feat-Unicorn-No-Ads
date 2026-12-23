@@ -65,6 +65,10 @@ final class Settings {
     var sideComfort: Bool {
         didSet { defaults.set(sideComfort, forKey: "sideComfort"); changed() }
     }
+    /// Side comfort's way: soft edges (fixed in the video), or switching by where one looks.
+    var sideComfortSoft: Bool {
+        didSet { defaults.set(sideComfortSoft, forKey: "sideComfortSoft"); changed() }
+    }
     /// The video player's "Smooth" (SmoothClock.swift).
     var smoothVideo: Bool {
         didSet { defaults.set(smoothVideo, forKey: "smoothVideo"); changed() }
@@ -339,6 +343,7 @@ final class Settings {
         smoothVideo = defaults.bool(forKey: "smoothVideo")
         sharpVideo = defaults.bool(forKey: "sharpVideo")
         sideComfort = defaults.bool(forKey: "sideComfort")
+        sideComfortSoft = defaults.object(forKey: "sideComfortSoft") as? Bool ?? true
         bestStreamSound = defaults.object(forKey: "bestStreamSound") as? Bool ?? true
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []

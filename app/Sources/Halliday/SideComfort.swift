@@ -1,9 +1,16 @@
 // "Side comfort": looking well to one side of a 3D video, with the eyes or the head, both eyes
 // are given the left picture, so what was seen double is seen once. Looking back brings 3D again.
 // Lens edges and a 180° pair's weak sides are what make it double there.
+// "Soft edges", the other way: nothing switches with time or with where one looks, so nothing
+// can jerk. The sides of the video itself are flat, its middle is 3D, with a ramp between.
 // Pure (no AppKit), so `tools/test-side-comfort.sh` runs it.
 
 struct SideComfort {
+    /// "Soft edges": degrees to either side of the video's middle where the ramp begins and
+    /// where it is flat (repeated in the shader).
+    static let softFrom = 45.0, softTo = 65.0
+    /// What the renderer is given for "Soft edges" in place of a share from 0 to 1.
+    static let softEdges = -1.0
     /// Degrees of the eyes from straight ahead in the head: flat past the first, 3D again
     /// within the second.
     static let eyesOut = 22.0, eyesBack = 16.0

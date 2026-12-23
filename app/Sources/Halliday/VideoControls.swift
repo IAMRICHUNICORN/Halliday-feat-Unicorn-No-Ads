@@ -163,8 +163,7 @@ final class VideoControls: VRPanel {
             onInfo?("Loading \(next)p")
         case "recenter": onRecenter?()
         case "comfort":
-            video.toggleSideComfort()
-            onInfo?("Side comfort: \(Settings.shared.sideComfort ? "on" : "off")")
+            onInfo?("Side comfort: \(video.cycleSideComfort())")
         case "bestsound":
             video.toggleBestSound()
             onInfo?("Best sound: \(Settings.shared.bestStreamSound ? "on" : "off")")

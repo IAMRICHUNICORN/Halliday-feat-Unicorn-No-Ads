@@ -169,6 +169,12 @@ final class SideComfortDriver {
             renderer.videoFlatten = 0
             return
         }
+        if Settings.shared.sideComfortSoft {
+            stop(headset)
+            comfort = SideComfort()
+            renderer.videoFlatten = Float(SideComfort.softEdges)
+            return
+        }
         let fit = EyeCalibrationStore(defaults: .standard).coefficients
         var eyeYaw: Double?
         var eyePitch = 0.0

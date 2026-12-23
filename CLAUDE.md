@@ -1111,7 +1111,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   instead of bilinear; it costs GPU time in the scene pass (`scene=` in `[stat]`). Test:
   `tools/test-sharp-video.sh`. Not judged on the headset yet.
 - Eyes (docs/eye-tracking.md): "Calibrate eyes" (`EyeCalibration.swift`, `EyeCalibrationPanel.swift`)
-  and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, off by default).
+  and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, off by default;
+  "soft edges", z below zero, is fixed in the video and switches nothing).
 - Video extras: subtitles (the file's tracks through `AVPlayerItemLegibleOutput`, or an `.srt`
   beside the file: `SubtitleCue`; drawn by `SubtitlePanel`; C or the bar's button cycles), audio
   tracks, HDR tracks tone-mapped in `yuv_fs` (`YUVParams.range.w`), MKV repacked through ffmpeg when

@@ -1032,7 +1032,7 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
             color = videoTexture.sample(smp, uv, level(0.0)).rgb;
         }
         // "Side comfort" (SideComfort.swift): the right eye fades to the left eye's picture.
-        if (u.videoView.z > 0.001 && u.videoView.x < 0.5 && eye > 0.5 && stereo != 0 && !outside && !beyond) {
+        if (abs(u.videoView.z) > 0.001 && u.videoView.x < 0.5 && eye > 0.5 && stereo != 0 && !outside && !beyond) {
             float2 back = stereo == 1 ? float2(-0.5, 0.0) : float2(0.0, -0.5);
             if (masked) back *= u.videoKey.w > 4.5 ? float2(0.5, 1.0) : float2(1.0, 0.5);
             float3 one;
@@ -1042,7 +1042,10 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
             } else {
                 one = videoTexture.sample(smp, uv + back, level(0.0)).rgb;
             }
-            color = mix(color, one, u.videoView.z);
+            // Below zero: "Soft edges", flat by where in the video the pixel is, nothing by time.
+            float share = u.videoView.z > 0.0 ? u.videoView.z
+                : smoothstep(45.0, 65.0, abs(atan2(v.x, -v.z)) * 180.0 / M_PI_F);
+            color = mix(color, one, share);
         }
         // A video made for passthrough: its backdrop is one flat colour (or black), and the
         // room belongs there. Keyed on the colour's hue, whatever its brightness (a cone around

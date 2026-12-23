@@ -31,6 +31,11 @@ looking around. Esc ends it. Where someone looked is not kept. Pure part: `EyeCa
 
 ## Side comfort
 
+The eyes button goes through off, "soft edges" and "switching". Soft edges (what the Settings
+switch turns on unless "switching" was chosen) needs no eye tracking: the video is 3D up to 45
+degrees to either side of its middle and flat from 65, in between a ramp. Nothing changes with
+time. In the ramp a near thing may show a faint second outline. What follows is "switching".
+
 A switch (Settings → Tracking, or the eyes button in the video's View drawer), off by default. While
 a 3D video around the viewer plays: eyes more than 22° to a side, or the look more than 38° from
 the video's straight ahead, and the right eye changes to the left eye's picture in 0.05 s (worn first with 0.3 s: the fade was seen); 3D returns
