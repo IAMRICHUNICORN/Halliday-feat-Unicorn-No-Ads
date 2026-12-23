@@ -15,7 +15,7 @@ static void *probe_sound(void *arg) {
 
     if (!packet || avformat_open_input(&f, job->path, NULL, &job->options) < 0 ||
         avformat_find_stream_info(f, NULL) < 0) {
-        fprintf(stderr, "[sound] probe: the stream could not be opened\n");
+        fprintf(stdout, "[sound] probe: the stream could not be opened\n");
         goto done;
     }
 
@@ -37,11 +37,11 @@ static void *probe_sound(void *arg) {
         if (stream[1] < 0 || r >= rate[1]) { stream[1] = audio; rate[1] = r; height[1] = h; }
     }
     if (stream[0] < 0) {
-        fprintf(stderr, "[sound] probe: one quality only, nothing to choose\n");
+        fprintf(stdout, "[sound] probe: one quality only, nothing to choose\n");
         goto done;
     }
     if (stream[0] == stream[1]) {
-        fprintf(stderr, "[sound] probe: every quality shares one sound track\n");
+        fprintf(stdout, "[sound] probe: every quality shares one sound track\n");
         goto done;
     }
 
@@ -67,13 +67,14 @@ static void *probe_sound(void *arg) {
         const AVCodecParameters *c = f->streams[stream[n]]->codecpar;
         const char *profile = avcodec_profile_name(c->codec_id, c->profile);
         double seconds = last[n] - first[n];
-        fprintf(stderr, "[sound] probe: %s quality (%dp): %s %s %d Hz %d ch %.0f kbit/s (%.0f s)\n",
+        fprintf(stdout, "[sound] probe: %s quality (%dp): %s %s %d Hz %d ch %.0f kbit/s (%.0f s)\n",
                 n ? "highest" : "lowest", height[n], avcodec_get_name(c->codec_id), profile ? profile : "",
                 c->sample_rate, c->ch_layout.nb_channels,
                 seconds > 0 ? bytes[n] * 8 / seconds / 1000 : 0, seconds);
     }
 
 done:
+    fflush(stdout); /* stdout: stderr's lines are written over in the log file */
     av_packet_free(&packet);
     avformat_close_input(&f);
     av_dict_free(&job->options);
