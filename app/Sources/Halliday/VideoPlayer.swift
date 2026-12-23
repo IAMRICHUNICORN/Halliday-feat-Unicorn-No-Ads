@@ -54,6 +54,15 @@ final class VideoPlayer {
     // Audio tracks and subtitles (ROADMAP W6): the file's own, and an .srt file beside it.
     private var item: AVPlayerItem?
     private var cadence = VideoCadence()
+    private var smoothClock = SmoothClock()
+    /// FFmpeg decodes this video's picture: "Smooth" acts only then.
+    var canSmooth: Bool {
+#if UNICORN
+        unicorn != nil
+#else
+        false
+#endif
+    }
     private var audible: AVMediaSelectionGroup?
     private var legible: AVMediaSelectionGroup?
     private var legibleOptions: [AVMediaSelectionOption] = []
@@ -770,7 +779,7 @@ final class VideoPlayer {
     private func update(_ cb: MTLCommandBuffer) {
         tickSubtitles()
         let next = nextPicture()
-        if isPlaying, let line = cadence.frame(newPicture: next != nil) { log("[video] cadence: \(line)") }
+        if isPlaying, let line = cadence.frame(newPicture: next != nil) { log("[video] cadence (smooth \(Settings.shared.smoothVideo && canSmooth ? "on" : "off")): \(line)") }
         guard let pixels = next, let cache = textureCache else { return }
         let w = CVPixelBufferGetWidth(pixels), h = CVPixelBufferGetHeight(pixels)
         let tenBit = CVPixelBufferGetPixelFormatType(pixels) == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
@@ -825,7 +834,15 @@ final class VideoPlayer {
     /// The picture to show now, if there is a new one.
     private func nextPicture() -> CVPixelBuffer? {
 #if UNICORN
-        if let unicorn { return player.flatMap { unicorn.frame(at: $0.currentTime().seconds) } }
+        if let unicorn {
+            return player.flatMap { player in
+                var time = player.currentTime().seconds
+                if Settings.shared.smoothVideo, time.isFinite {
+                    time = smoothClock.time(player: time, host: CACurrentMediaTime(), rate: Double(player.rate))
+                }
+                return unicorn.frame(at: time)
+            }
+        }
 #endif
         guard let output, player != nil else { return nil }
         let time = output.itemTime(forHostTime: CACurrentMediaTime())

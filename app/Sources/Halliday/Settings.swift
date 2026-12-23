@@ -52,6 +52,11 @@ final class Settings {
         didSet { defaults.set(pointerSpeed, forKey: "pointerSpeed"); changed() }
     }
 
+    /// The video player's "Smooth" (SmoothClock.swift).
+    var smoothVideo: Bool {
+        didSet { defaults.set(smoothVideo, forKey: "smoothVideo"); changed() }
+    }
+
     /// The browser blocks ads and trackers (AdBlocker).
     var adBlock: Bool {
         didSet { defaults.set(adBlock, forKey: "adBlock"); changed(); adBlockChanged?() }
@@ -318,6 +323,7 @@ final class Settings {
         visionIdentity = defaults.object(forKey: "visionIdentity") as? Bool ?? !CommandLine.arguments.contains("--desktop-identity")
         homePage = defaults.string(forKey: "homePage") ?? ""
         drawPages = defaults.bool(forKey: "drawPages")
+        smoothVideo = defaults.bool(forKey: "smoothVideo")
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []

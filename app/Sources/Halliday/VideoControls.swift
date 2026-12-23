@@ -162,6 +162,9 @@ final class VideoControls: VRPanel {
             video.setQuality(next)
             onInfo?("Loading \(next)p")
         case "recenter": onRecenter?()
+        case "smooth":
+            Settings.shared.smoothVideo.toggle()
+            onInfo?("Smooth: \(Settings.shared.smoothVideo ? "on" : "off")")
         case "subtitles":
             video.cycleSubtitles()
             onInfo?("Subtitles: \(video.subtitleName)")
@@ -260,6 +263,8 @@ final class VideoViewPanel: VRPanel {
         /// The quality playing, when there are others.
         var quality: String?
         var qualities: [Int] = []
+        /// "Smooth" on or off (nil: it wouldn't act on this video).
+        var smooth: Bool?
         /// The list of qualities is out, in place of the drawer's other controls.
         var picking = false
     }
@@ -299,7 +304,8 @@ final class VideoViewPanel: VRPanel {
                       stereo: ["2D", "3D side by side", "3D top/bottom"][Int(max(0, min(2, video.format.stereo)))],
                       subtitles: video.hasSubtitles ? video.subtitleName : nil, audio: video.audioTrackCount > 1 ? video.audioTrackName : nil,
                       quality: video.qualities.count > 1 ? "\(video.quality)p" : nil,
-                      qualities: video.qualities, picking: model.picking && video.qualities == model.qualities)
+                      qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
+                      picking: model.picking && video.qualities == model.qualities)
     }
 
     override func drawBackground(in ctx: CGContext) {
@@ -352,6 +358,11 @@ final class VideoViewPanel: VRPanel {
         var end = g.maxX - 14
         iconButton(ctx, "recenter", "scope", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 14)
         end -= 48
+        if let smooth = model.smooth {
+            let w = NightGlass.textSize("Smooth", style: .label).width + 28
+            button(ctx, "smooth", "Smooth", CGRect(x: end - w, y: y + 2, width: w, height: 40), kind: smooth ? .main : .plain)
+            end -= w + 8
+        }
         // A video made for passthrough: which backdrop of it is the room's (each click the next).
         if let backdrop = model.backdrop {
             iconButton(ctx, "backdrop", backdrop == .off ? "eye" : "eye.fill", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 15,
