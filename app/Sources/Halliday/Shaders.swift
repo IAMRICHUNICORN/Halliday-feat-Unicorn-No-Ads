@@ -32,7 +32,7 @@ struct SceneUniforms {
     float4x4 videoTilt;      // where the viewer's "straight ahead" looks in the video (the sticks' tilt)
     float4 videoView;        // x: 1 = both eyes see the left eye's picture (the interface is up over a 3D video), y: brightness
     float4 videoKey;         // a video made for passthrough: rgb the colour that stands for "the room here"; w: 0 off, 1 keyed by that colour, 2 by darkness, 3 by greyness (r: its brightness), 4 a mask in the frame's lower half, 5 in its right half, 6 the backdrop's own colour as found in the video (rgb)
-    float4 videoKeyFit;      // for 6: x, y: how far from the backdrop's colour a pixel is still the room's, and from where it is all the video's own (0, 0: no backdrop found); z: how much brightness counts beside hue
+    float4 videoKeyFit;      // w: 1 = "Sharp" (bicubic, `sharp_video`); for 6: x, y: how far from the backdrop's colour a pixel is still the room's, and from where it is all the video's own (0, 0: no backdrop found); z: how much brightness counts beside hue
     // The saber (Halliday's pointer beam, Night Glass).
     float4 saberStart;       // xyz: start (hand, or below the chin); w: 1 = draw
     float4 saberEnd;         // xyz: end; w: how much it lands on a surface, 0 to 1 (eased; the cursor ring there)
@@ -95,6 +95,31 @@ static float2 fisheye_pixel(float3 c, float4x4 m, float k2, thread float &inside
 // looks through its own side's camera, and through the other where its own doesn't see. The
 // pictures are darker than mode 1's, which the headset passes through a curve; the same curve,
 // fitted from a still room seen both ways (295 · (1 − e^(−raw/103.5)), in levels).
+// "Sharp": a video enlarged with a Catmull-Rom filter in five bilinear samples (the corners
+// left out), kept inside `lo`..`hi` so that one eye's picture never borrows the other's.
+static float3 sharp_video(texture2d<float> tex, sampler smp, float2 uv, float2 lo, float2 hi) {
+    float2 size = float2(tex.get_width(), tex.get_height());
+    float2 pos = uv * size;
+    float2 base = floor(pos - 0.5) + 0.5;
+    float2 f = pos - base;
+    float2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+    float2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+    float2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+    float2 w3 = f * f * (-0.5 + 0.5 * f);
+    float2 w12 = w1 + w2;
+    float2 first = lo + 0.5 / size, last = hi - 0.5 / size;
+    float2 p0 = clamp((base - 1.0) / size, first, last);
+    float2 p12 = clamp((base + w2 / w12) / size, first, last);
+    float2 p3 = clamp((base + 2.0) / size, first, last);
+    float above = w12.x * w0.y, left = w0.x * w12.y, middle = w12.x * w12.y, right = w3.x * w12.y, below = w12.x * w3.y;
+    float3 sum = tex.sample(smp, float2(p12.x, p0.y), level(0.0)).rgb * above
+        + tex.sample(smp, float2(p0.x, p12.y), level(0.0)).rgb * left
+        + tex.sample(smp, p12, level(0.0)).rgb * middle
+        + tex.sample(smp, float2(p3.x, p12.y), level(0.0)).rgb * right
+        + tex.sample(smp, float2(p12.x, p3.y), level(0.0)).rgb * below;
+    return saturate(sum / (above + left + middle + right + below));
+}
+
 static float3 see_through_fisheyes(float3 c, float eye, constant SceneUniforms &u, texture2d<float> picture, sampler smp) {
     float insideL, insideR;
     float2 pl = fisheye_pixel(c, u.seeFishLeft, u.seeFish.y, insideL);
@@ -996,7 +1021,16 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
             uv.y *= 0.5;
             maskUV = float2(uv.x, uv.y + 0.5);
         }
-        color = (outside || beyond) ? float3(0.0) : videoTexture.sample(smp, uv, level(0.0)).rgb;
+        if (outside || beyond) {
+            color = float3(0.0);
+        } else if (u.videoKeyFit.w > 0.5 && !masked) {
+            float2 lo = float2(0.0), hi = float2(1.0);
+            if (stereo == 1) { lo.x = videoEye * 0.5; hi.x = lo.x + 0.5; }
+            else if (stereo == 2) { lo.y = videoEye * 0.5; hi.y = lo.y + 0.5; }
+            color = sharp_video(videoTexture, smp, uv, lo, hi);
+        } else {
+            color = videoTexture.sample(smp, uv, level(0.0)).rgb;
+        }
         // A video made for passthrough: its backdrop is one flat colour (or black), and the
         // room belongs there. Keyed on the colour's hue, whatever its brightness (a cone around
         // the key's direction in the chroma plane), with the key's tint taken off the edges.

@@ -55,6 +55,12 @@ final class VideoPlayer {
     private var item: AVPlayerItem?
     private var cadence = VideoCadence()
     private var smoothClock = SmoothClock()
+
+    /// "Sharp" on or off, kept for the next video.
+    func toggleSharp() {
+        Settings.shared.sharpVideo.toggle()
+        if format.projection != 3, target != nil { updateSphere() }
+    }
     /// FFmpeg decodes this video's picture: "Smooth" acts only then.
     var canSmooth: Bool {
 #if UNICORN
@@ -770,7 +776,7 @@ final class VideoPlayer {
         renderer.videoSphere = VideoSphere(texture: target, projection: format.projection, stereo: format.stereo,
                                            fisheyeFovDeg: format.fisheye_fov_deg, orientation: sphereOrientation,
                                            tilt: simd_quatf(angle: tiltYaw, axis: [0, 1, 0]) * simd_quatf(angle: tiltPitch, axis: [1, 0, 0]), zoom: zoom,
-                                           depth: depth,
+                                           depth: depth, sharp: Settings.shared.sharpVideo,
                                            key: backdrop == .auto ? SIMD4(found?.color ?? .zero, 6) : backdrop.key,
                                            keyFit: backdrop == .auto ? SIMD4(found?.near ?? 0, found?.far ?? 0, found?.luma ?? 1, 0) : .zero)
     }

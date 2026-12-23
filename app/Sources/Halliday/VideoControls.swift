@@ -162,6 +162,9 @@ final class VideoControls: VRPanel {
             video.setQuality(next)
             onInfo?("Loading \(next)p")
         case "recenter": onRecenter?()
+        case "sharp":
+            video.toggleSharp()
+            onInfo?("Sharp: \(Settings.shared.sharpVideo ? "on" : "off")")
         case "smooth":
             Settings.shared.smoothVideo.toggle()
             onInfo?("Smooth: \(Settings.shared.smoothVideo ? "on" : "off")")
@@ -265,6 +268,8 @@ final class VideoViewPanel: VRPanel {
         var qualities: [Int] = []
         /// "Smooth" on or off (nil: it wouldn't act on this video).
         var smooth: Bool?
+        /// "Sharp" on or off (nil: a flat screen, where it doesn't act).
+        var sharp: Bool?
         /// The list of qualities is out, in place of the drawer's other controls.
         var picking = false
     }
@@ -305,6 +310,7 @@ final class VideoViewPanel: VRPanel {
                       subtitles: video.hasSubtitles ? video.subtitleName : nil, audio: video.audioTrackCount > 1 ? video.audioTrackName : nil,
                       quality: video.qualities.count > 1 ? "\(video.quality)p" : nil,
                       qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
+                      sharp: video.format.projection == 3 ? nil : Settings.shared.sharpVideo,
                       picking: model.picking && video.qualities == model.qualities)
     }
 
@@ -361,6 +367,11 @@ final class VideoViewPanel: VRPanel {
         if let smooth = model.smooth {
             let w = NightGlass.textSize("Smooth", style: .label).width + 28
             button(ctx, "smooth", "Smooth", CGRect(x: end - w, y: y + 2, width: w, height: 40), kind: smooth ? .main : .plain)
+            end -= w + 8
+        }
+        if let sharp = model.sharp {
+            let w = NightGlass.textSize("Sharp", style: .label).width + 28
+            button(ctx, "sharp", "Sharp", CGRect(x: end - w, y: y + 2, width: w, height: 40), kind: sharp ? .main : .plain)
             end -= w + 8
         }
         // A video made for passthrough: which backdrop of it is the room's (each click the next).

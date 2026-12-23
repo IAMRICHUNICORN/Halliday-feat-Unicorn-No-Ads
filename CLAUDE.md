@@ -1104,6 +1104,10 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   keyed until passthrough is on, which the choice switches with it on the headset. Built from
   how such videos are usually made, no real file seen yet: a mask packed some other way (into
   a fisheye frame's corners, say) is not read.
+- "Sharp" (the view drawer, videos around the viewer only, off by default,
+  `Settings.sharpVideo`): the sphere is sampled with a five-sample Catmull-Rom (`sharp_video`)
+  instead of bilinear; it costs GPU time in the scene pass (`scene=` in `[stat]`). Test:
+  `tools/test-sharp-video.sh`. Not judged on the headset yet.
 - Video extras: subtitles (the file's tracks through `AVPlayerItemLegibleOutput`, or an `.srt`
   beside the file: `SubtitleCue`; drawn by `SubtitlePanel`; C or the bar's button cycles), audio
   tracks, HDR tracks tone-mapped in `yuv_fs` (`YUVParams.range.w`), MKV repacked through ffmpeg when

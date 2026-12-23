@@ -91,6 +91,8 @@ struct VideoSphere {
     var zoom: Float = 1
     /// Degrees each eye's picture is turned away from the other's (VideoDepth.swift).
     var depth: Float = 0
+    /// Enlarged with the bicubic filter ("Sharp").
+    var sharp = false
     /// A video made for passthrough: rgb the backdrop's colour, w 1 = keyed by it, 2 = by
     /// darkness (0: an ordinary video). The room shows there while passthrough is on.
     var key: SIMD4<Float> = .zero
@@ -974,7 +976,7 @@ final class Renderer {
             videoTilt: sphere.map { simd_float4x4($0.tilt) } ?? matrix_identity_float4x4,
             videoView: videoUnderInterface && (videoSphere?.stereo ?? 0) != 0 ? SIMD4(1, 0.7, 0, 0) : SIMD4(0, 1, 0, (sphere?.depth ?? 0) * .pi / 180),
             videoKey: sphere?.key ?? .zero,
-            videoKeyFit: sphere?.keyFit ?? .zero,
+            videoKeyFit: sphere.map { SIMD4($0.keyFit.x, $0.keyFit.y, $0.keyFit.z, $0.sharp ? 1 : 0) } ?? .zero,
             saberStart: saber.map { SIMD4($0.start, $0.hidesRing ? 2 : 1) } ?? .zero,
             saberEnd: saber.map { SIMD4($0.end, $0.surface ?? ($0.landsOnSurface ? 1 : 0)) } ?? .zero,
             saberParams: SIMD4(saberEnergy, saberPress, saber?.fromHand == false ? 1 : 0, environmentFade),

@@ -52,6 +52,11 @@ final class Settings {
         didSet { defaults.set(pointerSpeed, forKey: "pointerSpeed"); changed() }
     }
 
+    /// The video player's "Sharp": a video around the viewer enlarged with a bicubic filter
+    /// (`sharp_video` in the scene shader).
+    var sharpVideo: Bool {
+        didSet { defaults.set(sharpVideo, forKey: "sharpVideo"); changed() }
+    }
     /// The video player's "Smooth" (SmoothClock.swift).
     var smoothVideo: Bool {
         didSet { defaults.set(smoothVideo, forKey: "smoothVideo"); changed() }
@@ -324,6 +329,7 @@ final class Settings {
         homePage = defaults.string(forKey: "homePage") ?? ""
         drawPages = defaults.bool(forKey: "drawPages")
         smoothVideo = defaults.bool(forKey: "smoothVideo")
+        sharpVideo = defaults.bool(forKey: "sharpVideo")
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []
