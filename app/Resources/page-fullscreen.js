@@ -8,6 +8,50 @@
   let current = null, before = null;
   // The whole page already fills the window: it is only told it is full screen.
   const isPage = (el) => el === document.documentElement || el === document.body;
+  // A page told it is full screen should make its video fill the window. YouTube in Halliday
+  // doesn't: then the player is stretched over the window here, and the next request (it
+  // doesn't know it is full screen) puts it back.
+  const styled = "data-halliday-full";
+  let cover = null, coverStyle = null, sheet = null;
+  const fill = () => {
+    const video = [...(document.querySelectorAll?.("video") || [])]
+      .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
+    if (!video) return;
+    const box = video.getBoundingClientRect();
+    const reported = "video " + Math.round(box.width) + "x" + Math.round(box.height) +
+      " in " + window.innerWidth + "x" + window.innerHeight;
+    if (box.width >= window.innerWidth * 0.9 || box.height >= window.innerHeight * 0.9) {
+      console.warn("halliday: page full screen: the page filled it, " + reported);
+      return;
+    }
+    console.warn("halliday: page full screen: the page didn't, " + reported + "; the player is stretched");
+    cover = video.closest("#movie_player, .html5-video-player") || video.parentElement;
+    coverStyle = { style: cover.getAttribute("style"), popover: cover.getAttribute("popover") };
+    sheet = document.createElement("style");
+    // The video and the boxes holding it: YouTube sizes them in pixels, or not at all.
+    sheet.textContent = `[${styled}] :has(> video),[${styled}] video{width:100%!important;height:100%!important;` +
+      `left:0!important;top:0!important}[${styled}] video{object-fit:contain!important}`;
+    document.documentElement.appendChild(sheet);
+    cover.setAttribute(styled, "");
+    stretch(cover);
+    window.dispatchEvent(new Event("resize"));
+  };
+  const stretch = (el) => {
+    const style = el.getAttribute("style");
+    el.setAttribute("popover", "manual");
+    el.setAttribute("style", (style ? style + ";" : "") +
+      "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;" +
+      "max-width:none!important;max-height:none!important;min-width:0!important;margin:0!important;" +
+      "padding:0!important;border:0!important;transform:none!important;background:#000!important;" +
+      "object-fit:contain!important;z-index:2147483647!important");
+    try { el.showPopover(); } catch {}
+  };
+  const restore = (el, saved) => {
+    try { el.hidePopover(); } catch {}
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+    }
+  };
   // As the real thing does, the page is told after the call returns: YouTube notes what it
   // asked for only then, and missed events sent from inside the call.
   const tell = (el) => setTimeout(() => {
@@ -20,28 +64,35 @@
     if (!el) return Promise.resolve();
     current = null;
     console.warn("halliday: page full screen off");
-    if (before) try { el.hidePopover(); } catch {}
-    for (const [name, value] of Object.entries(before || {})) {
-      if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+    if (before) restore(el, before);
+    if (cover) {
+      cover.removeAttribute(styled);
+      restore(cover, coverStyle);
+      sheet.remove();
+      cover = coverStyle = sheet = null;
     }
     tell(el);
     return Promise.resolve();
   };
   const enter = function () {
-    // Asked again: the page lost track, so it is told again.
-    if (current === this) { tell(this); return Promise.resolve(); }
+    // Asked again: the page lost track. Where the player was stretched here, this is the way
+    // back; else the page is told again.
+    if (current === this) {
+      if (cover) return leave();
+      tell(this);
+      return Promise.resolve();
+    }
     leave();
     current = this;
     console.warn("halliday: page full screen on " + this.tagName);
-    if (isPage(this)) { before = null; tell(this); return Promise.resolve(); }
+    if (isPage(this)) {
+      before = null;
+      tell(this);
+      setTimeout(() => { if (current === this && !cover) fill(); }, 700);
+      return Promise.resolve();
+    }
     before = { style: this.getAttribute("style"), popover: this.getAttribute("popover") };
-    this.setAttribute("popover", "manual");
-    this.setAttribute("style", (before.style ? before.style + ";" : "") +
-      "position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;" +
-      "max-width:none!important;max-height:none!important;min-width:0!important;margin:0!important;" +
-      "padding:0!important;border:0!important;transform:none!important;background:#000!important;" +
-      "object-fit:contain!important;z-index:2147483647!important");
-    try { this.showPopover(); } catch {}
+    stretch(this);
     tell(this);
     return Promise.resolve();
   };
