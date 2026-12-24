@@ -12,6 +12,10 @@ class HTMLVideoElement extends Element {}
 const window = new Target(), document = new Document();
 window.HTMLVideoElement = HTMLVideoElement;
 window.top = window;
+const later = [];
+global.setTimeout = (f) => later.push(f);
+const run = () => { while (later.length) later.shift()(); };
+document.documentElement = new Element();
 global.Event = class { constructor(type) { this.type = type; } };
 new Function("window", "document", "Element", "Document", "HTMLVideoElement", fs.readFileSync(process.argv[2], "utf8"))(
   window, document, Element, Document, HTMLVideoElement);
@@ -22,7 +26,12 @@ assert.strictEqual(document.fullscreenEnabled, true);
 player.requestFullscreen();
 assert.strictEqual(document.fullscreenElement, player);
 assert.match(player.getAttribute("style"), /^color:red;position:fixed/);
+assert.deepStrictEqual(player.events, []);  // not from inside the call
+run();
 assert(player.events.includes("fullscreenchange") && window.events.includes("resize"));
+player.events.length = 0;
+player.requestFullscreen(); run();          // asked again: told again
+assert(player.events.includes("fullscreenchange"));
 document.exitFullscreen();
 assert.strictEqual(document.fullscreenElement, null);
 assert.deepStrictEqual(player.attrs, { style: "color:red" });
@@ -33,4 +42,12 @@ assert(video.webkitDisplayingFullscreen);
 player.webkitRequestFullScreen();  // another takes over; the first is put back
 assert.deepStrictEqual(video.attrs, {});
 assert.strictEqual(document.webkitFullscreenElement, player);
+// The whole page (YouTube asks for <html>) is left as it is.
+const root = document.documentElement;
+root.requestFullscreen(); run();
+assert.strictEqual(document.fullscreenElement, root);
+assert.deepStrictEqual(root.attrs, {});
+assert(root.events.includes("fullscreenchange"));
+document.exitFullscreen(); run();
+assert.strictEqual(document.fullscreenElement, null);
 console.log("page fullscreen: ok");

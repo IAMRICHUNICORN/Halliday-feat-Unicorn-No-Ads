@@ -6,28 +6,34 @@
   if (window.__hallidayFullscreen) return;
   window.__hallidayFullscreen = true;
   let current = null, before = null;
-  const tell = (el) => {
+  // The whole page already fills the window: it is only told it is full screen.
+  const isPage = (el) => el === document.documentElement || el === document.body;
+  // As the real thing does, the page is told after the call returns: YouTube notes what it
+  // asked for only then, and missed events sent from inside the call.
+  const tell = (el) => setTimeout(() => {
     for (const name of ["fullscreenchange", "webkitfullscreenchange"])
       (el.isConnected ? el : document).dispatchEvent(new Event(name, { bubbles: true }));
     window.dispatchEvent(new Event("resize"));
-  };
+  }, 0);
   const leave = () => {
     const el = current;
     if (!el) return Promise.resolve();
     current = null;
     console.warn("halliday: page full screen off");
-    try { el.hidePopover(); } catch {}
-    for (const [name, value] of Object.entries(before)) {
+    if (before) try { el.hidePopover(); } catch {}
+    for (const [name, value] of Object.entries(before || {})) {
       if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
     }
     tell(el);
     return Promise.resolve();
   };
   const enter = function () {
-    if (current === this) return Promise.resolve();
+    // Asked again: the page lost track, so it is told again.
+    if (current === this) { tell(this); return Promise.resolve(); }
     leave();
     current = this;
     console.warn("halliday: page full screen on " + this.tagName);
+    if (isPage(this)) { before = null; tell(this); return Promise.resolve(); }
     before = { style: this.getAttribute("style"), popover: this.getAttribute("popover") };
     this.setAttribute("popover", "manual");
     this.setAttribute("style", (before.style ? before.style + ";" : "") +
