@@ -1,6 +1,6 @@
 /// The video player's trackpad gestures, from the fingers on the pad (no AppKit: tested by
 /// tools/test-trackpad-gestures.sh). Two fingers pressed down and moved up or down tilt the
-/// picture, three fingers spread or drawn together zoom it, and three taps with two fingers put
+/// picture, three fingers spread or drawn together zoom it, and three taps with one finger put
 /// it back.
 struct TrackpadGestures {
     enum Action: Equatable {
@@ -69,7 +69,7 @@ struct TrackpadGestures {
             }
         } else if let t = touch {
             touch = nil
-            if t.most == 2 && !t.spoiled && time - t.began <= Self.tapTime {
+            if t.most == 1 && !t.spoiled && time - t.began <= Self.tapTime {
                 taps = taps.filter { time - $0 <= Self.tripleTime } + [t.began]
                 if taps.count == 3 { actions.append(.reset); taps = [] }
             } else {

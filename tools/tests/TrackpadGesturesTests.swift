@@ -25,7 +25,7 @@ struct TrackpadGesturesTests {
         precondition(!back.isEmpty && back.allSatisfy { $0 == .zoom(-0.1) })
         precondition(g.frame(three(0.2) + [SIMD2(0.9, 0.9)], pressed: false, time: 0.3).isEmpty)
 
-        // Three quick taps with two fingers reset; a slow third, one finger or a press don't.
+        // Three quick taps with one finger reset; a slow third, two fingers or a press don't.
         func taps(_ fingers: [SIMD2<Float>], at times: [Double], pressed: Bool = false) -> [TrackpadGestures.Action] {
             var g = TrackpadGestures()
             var all: [TrackpadGestures.Action] = []
@@ -35,11 +35,12 @@ struct TrackpadGesturesTests {
             }
             return all
         }
-        precondition(taps(two(0.5), at: [0, 0.3, 0.6]) == [.reset])
-        precondition(taps(two(0.5), at: [0, 0.3]).isEmpty)
-        precondition(taps(two(0.5), at: [0, 0.3, 1.8]).isEmpty)
-        precondition(taps([SIMD2(0.5, 0.5)], at: [0, 0.3, 0.6]).isEmpty)
-        precondition(taps(two(0.5), at: [0, 0.3, 0.6], pressed: true).isEmpty)
+        let one: [SIMD2<Float>] = [SIMD2(0.5, 0.5)]
+        precondition(taps(one, at: [0, 0.3, 0.6]) == [.reset])
+        precondition(taps(one, at: [0, 0.3]).isEmpty)
+        precondition(taps(one, at: [0, 0.3, 1.8]).isEmpty)
+        precondition(taps(two(0.5), at: [0, 0.3, 0.6]).isEmpty)
+        precondition(taps(one, at: [0, 0.3, 0.6], pressed: true).isEmpty)
         print("trackpad gestures: ok")
     }
 }
