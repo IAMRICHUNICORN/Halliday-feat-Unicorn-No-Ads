@@ -565,7 +565,7 @@ if !open, passthroughForVideo {
                     let controls = VideoControls(renderer: dock.renderer, video: video)
                     controls.onRecenter = { [weak self] in self?.handleKey("r") }
                     controls.onCycle = { [weak self] what in self?.handleKey(what == "projection" ? "f" : "g") }
-                    controls.onInfo = { [weak self] text in self?.notify(text) }
+                    controls.onInfo = { [weak self] text in self?.notify(text, seconds: 2) }
                     controls.onHide = { [weak self] in self?.dismissChrome() }
                     // A video keyed for passthrough wants the room behind it, and an ordinary
                     // one doesn't: the cameras follow the choice (on the headset).
@@ -3475,7 +3475,7 @@ if !open, passthroughForVideo {
             // only the mouse's pointer holds them up by lying on them.
             let busy = pointerDown || quickSettingsOpen || fileBrowserOpen || launcherOpen || settingsOpen || picker?.isOpen == true
                 || (!senseHasPointer && (controls.hovered != nil || dock.hovered != nil || videoView?.hovered != nil))
-            chromeVisible = !chromeDismissed && (video?.isPlaying != true || busy || now - lastPointerActivity < 4)
+            chromeVisible = !chromeDismissed && (video?.isPlaying != true || busy || now - lastPointerActivity < 2)
             chromeShown = chromeVisible
             // A 3D video under the interface is shown flat and dimmed: its depth fought the
             // panels drawn over it (things of the video nearer than the bar, yet behind it).
