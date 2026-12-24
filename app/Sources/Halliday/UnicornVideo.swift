@@ -35,10 +35,15 @@ final class UnicornVideo: @unchecked Sendable {
     /// A playlist's qualities (picture heights), largest first; empty for a single file.
     let qualities: [Int]
 
+    /// "One download": the sound decoded here too (nil: AVPlayer fetches and plays it).
+    private let sound: StreamAudio?
+    /// Cleared when that can't be used after all.
+    private(set) var ownSound: Bool
+
     private var displayed = 0
     private var reportTime = CACurrentMediaTime()
 
-    init?(request: UnicornRequest, force: Bool, maxHeight: Int = 0) {
+    init?(request: UnicornRequest, force: Bool, maxHeight: Int = 0, playSound: Bool = false) {
         let started = CACurrentMediaTime()
         if !request.input.hasPrefix("/") { log("[libav] opening a web video") }
         guard let handle = uvr_open_web(
@@ -65,6 +70,9 @@ final class UnicornVideo: @unchecked Sendable {
         duration = uvr_duration(handle)
         hasSound = uvr_has_sound(handle) != 0
         soundCodec = String(cString: uvr_sound_codec(handle))
+        // Only a playlist is fetched twice otherwise; without a length there is no clock.
+        sound = playSound && isPlaylist && duration > 0 && uvr_sound_open(handle) != 0 ? StreamAudio() : nil
+        ownSound = sound != nil
 
         DispatchQueue.global(
             qos: .userInitiated
@@ -77,6 +85,8 @@ final class UnicornVideo: @unchecked Sendable {
         defer { uvr_close(decoder) }
 
         var discardBefore = -Double.infinity
+        var reached = 0.0
+        var samples = [Float](repeating: 0, count: sound == nil ? 0 : 8192 * 2)
 
         while true {
             lock.lock()
@@ -106,12 +116,19 @@ final class UnicornVideo: @unchecked Sendable {
                     r >= 0 ? request - 0.1
                            : -Double.infinity
 
+                reached = request
                 log("[libav] seek \(request), result=\(r)")
             }
 
             var pts = 0.0
 
             let pb = uvr_next(decoder, &pts)
+
+            // The sound two seconds ahead of the picture.
+            if sound != nil {
+                if pb != nil { reached = pts }
+                uvr_sound_fill(decoder, reached + 2)
+            }
 
             lock.lock()
 
@@ -121,6 +138,17 @@ final class UnicornVideo: @unchecked Sendable {
             }
 
             if token == generation {
+                if let sound {
+                    var start = 0.0
+                    var rate: Int32 = 0
+                    while true {
+                        let count = samples.withUnsafeMutableBufferPointer {
+                            uvr_sound_next(decoder, $0.baseAddress, 8192, &start, &rate)
+                        }
+                        if count <= 0 { break }
+                        sound.enqueue(samples, frames: Int(count), pts: start, rate: Int(rate))
+                    }
+                }
                 if let pb {
                     if pts >= discardBefore {
                         frames.append((pts, pb))
@@ -194,6 +222,7 @@ final class UnicornVideo: @unchecked Sendable {
 
     private func requestSeek(_ time: Double) {
         frames.removeAll()
+        sound?.flush()
         eof = false
         generation += 1
         seekRequest = max(0, time)
@@ -201,7 +230,18 @@ final class UnicornVideo: @unchecked Sendable {
         lock.broadcast()
     }
 
+    /// The sound's clock is the video's: once a frame.
+    func follow(time: Double, rate: Float, volume: Float) {
+        if ownSound { sound?.follow(time: time, rate: rate, volume: volume) }
+    }
+
+    func dropSound() {
+        ownSound = false
+        sound?.stop()
+    }
+
     func stop() {
+        sound?.stop()
         lock.lock()
 
         stopped = true

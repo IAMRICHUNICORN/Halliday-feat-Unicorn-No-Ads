@@ -57,6 +57,10 @@ final class Settings {
     var sharpVideo: Bool {
         didSet { defaults.set(sharpVideo, forKey: "sharpVideo"); changed() }
     }
+    /// "One download": FFmpeg plays a stream's sound from the picture's own segments.
+    var streamDirectSound: Bool {
+        didSet { defaults.set(streamDirectSound, forKey: "streamDirectSound"); changed() }
+    }
     /// A stream's sound comes from its quality of this picture height (StreamSound.swift);
     /// 1440 at every start, the lowest one with the best sound.
     var streamSoundHeight = 1440 {  // StreamSound.height
@@ -352,6 +356,7 @@ final class Settings {
         drawPages = defaults.bool(forKey: "drawPages")
         smoothVideo = defaults.bool(forKey: "smoothVideo")
         sharpVideo = defaults.bool(forKey: "sharpVideo")
+        streamDirectSound = defaults.bool(forKey: "streamDirectSound")
         sideComfort = true  // every start, at a blink
         pageFullscreenInWindow = defaults.bool(forKey: "pageFullscreenInWindow")
         sideComfortSoft = false

@@ -225,9 +225,10 @@ final class VideoPlayer {
               let request = unicornRequest else { return }
         switchingQuality = true
         let opening = openCount
+        let playSound = unicorn?.ownSound ?? false
         Task {
             let decoder = await Task.detached(priority: .userInitiated) {
-                UnicornVideo(request: request, force: true, maxHeight: next)
+                UnicornVideo(request: request, force: true, maxHeight: next, playSound: playSound)
             }.value
             // Closed, or another video, meanwhile.
             guard openCount == opening else { decoder?.stop(); return }
@@ -514,13 +515,21 @@ final class VideoPlayer {
         defer { if let loader, loader !== soundLoader { loader.stop() } }
         // A web video is taken whatever its codec and size: it is what stuttered.
         let web = !url.isFileURL
+        let direct = Settings.shared.streamDirectSound
         if let request = UnicornRequest(url: url, headers: headers, cookies: cookies),
-           let candidate = await Task.detached(priority: .userInitiated, operation: { UnicornVideo(request: request, force: web) }).value {
+           let candidate = await Task.detached(priority: .userInitiated, operation: { UnicornVideo(request: request, force: web, playSound: direct) }).value {
             backend = candidate
             guard openCount == opening else { return }
             // On the web the page's own asset is the clock: a composition of its sound alone
             // would fetch it without the cookies and headers. Its picture is switched off below.
-            if candidate.isPlaylist {
+            let silent = candidate.ownSound ? SilentClock.file(seconds: candidate.duration) : nil
+            if let silent {
+                // FFmpeg plays the sound too: AVPlayer only keeps time, and fetches nothing.
+                clock = AVURLAsset(url: silent)
+                playlist = candidate.size
+                log("[sound] one download: the picture's own sound")
+            } else if candidate.isPlaylist {
+                candidate.dropSound()
                 // AVFoundation lists no tracks for HLS, so none can be asked for.
                 let height = Settings.shared.streamSoundHeight
                 let narrowed = await StreamMaster.asset(url: url, headers: headers, cookies: cookies, height: height)
@@ -677,7 +686,7 @@ final class VideoPlayer {
                 item.preferredMaximumResolution = CGSize(width: 426, height: 240)
             }
             logStreamQuality(item)
-            soundSource = (url, headers, cookies)
+            soundSource = backend?.ownSound == true ? nil : (url, headers, cookies)
         }
 #endif
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
@@ -933,6 +942,7 @@ final class VideoPlayer {
         if let unicorn {
             guard let player else { return nil }
             var time = player.currentTime().seconds
+            unicorn.follow(time: time, rate: player.rate, volume: player.volume)
             if Settings.shared.smoothVideo, time.isFinite {
                 time = smoothClock.time(player: time, host: CACurrentMediaTime(), rate: Double(player.rate))
             }

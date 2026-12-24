@@ -9,6 +9,15 @@
 #include <string.h>
 #include <math.h>
 
+#define QUEUED_PICTURES 900
+
+typedef struct Sound {
+    struct Sound *next;
+    double pts;
+    int frames, rate;
+    float samples[];
+} Sound;
+
 struct UVRDecoder {
     AVFormatContext *fmt;
     AVCodecContext *codec;
@@ -31,7 +40,35 @@ struct UVRDecoder {
     double origin;
     double fps;
     double nextPTS;
+
+    /* Picture packets read but not yet decoded: reading the sound ahead passes them. */
+    AVPacket *queued[QUEUED_PICTURES];
+    int head, count;
+    AVPacket *scratch;
+
+    int astream; /* the sound's, when it is wanted */
+    AVCodecContext *acodec;
+    AVFrame *aframe;
+    Sound *sounds, *last;
+    int nsounds;
+    double soundEnd;
 };
+
+static void forget(UVRDecoder *d) {
+    while (d->count) {
+        av_packet_free(&d->queued[d->head]);
+        d->head = (d->head + 1) % QUEUED_PICTURES;
+        d->count--;
+    }
+    while (d->sounds) {
+        Sound *next = d->sounds->next;
+        free(d->sounds);
+        d->sounds = next;
+    }
+    d->last = NULL;
+    d->nsounds = 0;
+    d->soundEnd = -1e12;
+}
 
 int uvr_is_playlist(const UVRDecoder *d) {
     return d && d->fmt && d->fmt->iformat && !strcmp(d->fmt->iformat->name, "hls");
@@ -70,6 +107,10 @@ void uvr_close(UVRDecoder *d) {
     if (d->pool)
         CVPixelBufferPoolRelease(d->pool);
 
+    forget(d);
+    av_packet_free(&d->scratch);
+    av_frame_free(&d->aframe);
+    avcodec_free_context(&d->acodec);
     sws_freeContext(d->sws);
     av_packet_free(&d->packet);
     av_frame_free(&d->frame);
@@ -172,6 +213,8 @@ UVRDecoder *uvr_open_web(
     UVRDecoder *d = calloc(1, sizeof(*d));
 
     if (!d) return NULL;
+    d->astream = -1;
+    d->soundEnd = -1e12;
 
     AVDictionary *options = NULL;
     char variant[8192];
@@ -278,8 +321,9 @@ UVRDecoder *uvr_open_web(
 
     d->frame = av_frame_alloc();
     d->packet = av_packet_alloc();
+    d->scratch = av_packet_alloc();
 
-    if (!d->frame || !d->packet)
+    if (!d->frame || !d->packet || !d->scratch)
         goto fail;
 
     AVRational rate = av_guess_frame_rate(
@@ -335,6 +379,8 @@ int uvr_seek(UVRDecoder *d, double seconds) {
 
         av_packet_unref(d->packet);
         av_frame_unref(d->frame);
+        forget(d);
+        if (d->acodec) avcodec_flush_buffers(d->acodec);
 
         d->pending = 0;
         d->eof = 0;
@@ -342,6 +388,103 @@ int uvr_seek(UVRDecoder *d, double seconds) {
     }
 
     return r;
+}
+
+static float sample(const AVFrame *f, int channel, int i, int channels) {
+    switch (f->format) {
+    case AV_SAMPLE_FMT_FLTP: return ((const float *)f->extended_data[channel])[i];
+    case AV_SAMPLE_FMT_FLT: return ((const float *)f->data[0])[i * channels + channel];
+    case AV_SAMPLE_FMT_S16P: return ((const int16_t *)f->extended_data[channel])[i] / 32768.0f;
+    case AV_SAMPLE_FMT_S16: return ((const int16_t *)f->data[0])[i * channels + channel] / 32768.0f;
+    default: return 0;
+    }
+}
+
+static void decode_sound(UVRDecoder *d, const AVPacket *packet) {
+    if (avcodec_send_packet(d->acodec, packet) < 0) return;
+    AVFrame *f = d->aframe;
+    while (avcodec_receive_frame(d->acodec, f) == 0) {
+        int n = f->nb_samples, channels = f->ch_layout.nb_channels;
+        Sound *s = n > 0 && channels > 0 && f->sample_rate > 0 && d->nsounds < 4000
+            ? malloc(sizeof(Sound) + (size_t)n * 2 * sizeof(float)) : NULL;
+        if (s) {
+            AVStream *st = d->fmt->streams[d->astream];
+            int64_t ts = f->best_effort_timestamp;
+            s->pts = ts != AV_NOPTS_VALUE ? ts * av_q2d(st->time_base) - d->origin
+                : d->soundEnd > -1e11 ? d->soundEnd : 0;
+            s->frames = n;
+            s->rate = f->sample_rate;
+            s->next = NULL;
+            /* Stereo: mono goes to both, more than two keep the front pair. */
+            for (int i = 0; i < n; i++) {
+                s->samples[2 * i] = sample(f, 0, i, channels);
+                s->samples[2 * i + 1] = sample(f, channels > 1 ? 1 : 0, i, channels);
+            }
+            d->soundEnd = s->pts + (double)n / s->rate;
+            if (d->last) d->last->next = s; else d->sounds = s;
+            d->last = s;
+            d->nsounds++;
+        }
+        av_frame_unref(f);
+    }
+}
+
+/* One packet from the file: a picture's waits its turn, a sound's is decoded at once. */
+static void read_one(UVRDecoder *d) {
+    AVPacket *p = d->scratch;
+    if (av_read_frame(d->fmt, p) < 0) {
+        d->eof = 1;
+        return;
+    }
+    if (p->stream_index == d->stream && d->count < QUEUED_PICTURES) {
+        AVPacket *kept = av_packet_alloc();
+        if (kept) {
+            av_packet_move_ref(kept, p);
+            d->queued[(d->head + d->count) % QUEUED_PICTURES] = kept;
+            d->count++;
+        }
+    } else if (p->stream_index == d->astream) {
+        decode_sound(d, p);
+    }
+    av_packet_unref(p);
+}
+
+int uvr_sound_open(UVRDecoder *d) {
+    if (!d || d->astream >= 0) return 0;
+    int index = av_find_best_stream(d->fmt, AVMEDIA_TYPE_AUDIO, -1, d->stream, NULL, 0);
+    if (index < 0) return 0;
+    const AVCodecParameters *p = d->fmt->streams[index]->codecpar;
+    const AVCodec *decoder = avcodec_find_decoder(p->codec_id);
+    if (!decoder) return 0;
+    d->acodec = avcodec_alloc_context3(decoder);
+    d->aframe = av_frame_alloc();
+    if (!d->acodec || !d->aframe ||
+        avcodec_parameters_to_context(d->acodec, p) < 0) return 0;
+    d->acodec->pkt_timebase = d->fmt->streams[index]->time_base;
+    if (avcodec_open2(d->acodec, decoder, NULL) < 0) return 0;
+    d->fmt->streams[index]->discard = AVDISCARD_DEFAULT;
+    d->astream = index;
+    return 1;
+}
+
+void uvr_sound_fill(UVRDecoder *d, double until) {
+    if (!d || d->astream < 0) return;
+    while (!d->eof && d->soundEnd < until && d->count < QUEUED_PICTURES)
+        read_one(d);
+}
+
+int uvr_sound_next(UVRDecoder *d, float *out, int max, double *pts, int *rate) {
+    if (!d || !d->sounds) return 0;
+    Sound *s = d->sounds;
+    int n = s->frames < max ? s->frames : max;
+    memcpy(out, s->samples, (size_t)n * 2 * sizeof(float));
+    *pts = s->pts;
+    *rate = s->rate;
+    d->sounds = s->next;
+    if (!d->sounds) d->last = NULL;
+    d->nsounds--;
+    free(s);
+    return n;
 }
 
 static int prepare_pool(
@@ -558,24 +701,17 @@ CVPixelBufferRef uvr_next(
             return NULL;
         }
 
-        if (!d->pending && !d->eof) {
-            for (;;) {
-                r = av_read_frame(
-                    d->fmt, d->packet
-                );
-
-                if (r < 0) {
-                    d->eof = 1;
-                    break;
-                }
-
-                if (d->packet->stream_index ==
-                    d->stream) {
-                    d->pending = 1;
-                    break;
-                }
-
-                av_packet_unref(d->packet);
+        if (!d->pending) {
+            while (!d->count && !d->eof)
+                read_one(d);
+            if (d->count) {
+                AVPacket *next = d->queued[d->head];
+                av_packet_move_ref(d->packet, next);
+                av_packet_free(&next);
+                d->queued[d->head] = NULL;
+                d->head = (d->head + 1) % QUEUED_PICTURES;
+                d->count--;
+                d->pending = 1;
             }
         }
 

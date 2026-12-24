@@ -30,6 +30,14 @@ int uvr_has_sound(const UVRDecoder *d);
 /* The first sound track's codec, "none" without one. */
 const char *uvr_sound_codec(const UVRDecoder *d);
 
+/* The sound too, from the same download ("One download"). Call uvr_sound_open once, before the
+   first uvr_next; 0: no sound here. All three are for the decoding thread. */
+int uvr_sound_open(UVRDecoder *d);
+/* Reads ahead until the sound reaches `until` seconds (pictures read on the way are kept). */
+void uvr_sound_fill(UVRDecoder *d, double until);
+/* The next piece of sound: interleaved stereo floats, at most `max` frames. 0: none yet. */
+int uvr_sound_next(UVRDecoder *d, float *out, int max, double *pts, int *rate);
+
 CVPixelBufferRef uvr_next(
     UVRDecoder *d,
     double *pts

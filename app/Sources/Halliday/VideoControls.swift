@@ -164,10 +164,15 @@ final class VideoControls: VRPanel {
         case "recenter": onRecenter?()
         case "comfort":
             onInfo?("Side comfort: \(video.cycleSideComfort())")
+        case "sound:direct":
+            Settings.shared.streamDirectSound.toggle()
+            onInfo?("One download \(Settings.shared.streamDirectSound ? "on" : "off"): open the video again")
         case let id where id.hasPrefix("sound:"):
             guard let height = Int(id.dropFirst(6)), height != Settings.shared.streamSoundHeight else { break }
+            let was = Settings.shared.streamDirectSound
+            Settings.shared.streamDirectSound = false
             video.setSoundQuality(height)
-            onInfo?("Sound of \(height)p")
+            onInfo?(was ? "Sound of \(height)p: open the video again" : "Sound of \(height)p")
         case "sharp":
             video.toggleSharp()
             onInfo?("Sharp: \(Settings.shared.sharpVideo ? "on" : "off")")
@@ -363,9 +368,13 @@ final class VideoViewPanel: VRPanel {
             for quality in model.qualities.prefix(10) {
                 let label = "\(quality)p"
                 let w = NightGlass.textSize(label, style: .label).width + 28
-                button(ctx, "sound:\(quality)", label, CGRect(x: x, y: y + 2, width: w, height: 40), selected: quality == chosen)
+                button(ctx, "sound:\(quality)", label, CGRect(x: x, y: y + 2, width: w, height: 40), selected: !Settings.shared.streamDirectSound && quality == chosen)
                 x += w + 8
             }
+            let one = "1 download"
+            let w = NightGlass.textSize(one, style: .label).width + 28
+            button(ctx, "sound:direct", one, CGRect(x: x + 6, y: y + 2, width: w, height: 40),
+                   selected: Settings.shared.streamDirectSound)
             iconButton(ctx, "soundClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
             return
         }

@@ -854,6 +854,10 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   rounded top corners, which clip anything in the corner.
   A stream's sound is AVPlayer's: it gets a master playlist of one quality, up to 1440p
   unless another is chosen in the view drawer (`StreamSound.swift`, `StreamMaster.swift`, `tools/test-stream-sound.sh`).
+  "1 download" in the same list (off by default): FFmpeg decodes the sound from the
+  picture's own segments (`uvr_sound_*`, `StreamAudio.swift`), AVPlayer keeps time on a silent
+  file (`SilentClock`) and the sound follows it (`SoundFollow.swift`,
+  `tools/test-stream-audio.sh`); no subtitles from the stream in this mode.
   With "In window" (browser settings, off by default) a page's full screen stays in the
   window (`app/Resources/page-fullscreen.js`, `tools/test-page-fullscreen.sh`).
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and
