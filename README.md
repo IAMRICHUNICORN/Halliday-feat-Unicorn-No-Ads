@@ -16,9 +16,9 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 
 ## Changes in this fork
 
-**Unreleased**
+**3.2 (2026-12-24)**, the whole list in [docs/releases/3.2.md](docs/releases/3.2.md)
 - Ad blocking: the lists' scripts run on all sites (not only YouTube), pop-up windows are blocked, and the companion can update the lists and take your own filters (not tried in the headset yet)
-- Download button for a page's video: the best quality the page shows, into Downloads (not YouTube, not protected streams; not tried yet). The same button is on the VR player's bar for a video opened with "Watch in VR"
+- Download button for a page's video: the best quality the page shows, into Downloads (not YouTube, not protected streams). The same button is on the VR player's bar for a video opened with "Watch in VR"
 - Trackpad gestures in the video player: press with two fingers and slide to tilt, three fingers to zoom, a triple tap for the default view, centred where you look; a switch in the companion
 
 **3.1 (2026-12-24)**
