@@ -334,7 +334,7 @@ final class VideoViewPanel: VRPanel {
                       qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
                       sharp: video.format.projection == 3 ? nil : Settings.shared.sharpVideo,
                       comfort: video.format.stereo != 0 && video.format.projection != 3 ? Settings.shared.sideComfort : nil,
-                      sound: video.soundFromStream && video.qualities.count > 1 ? Settings.shared.streamSoundHeight : nil,
+                      sound: video.soundChoice,
                       picking: model.picking && video.qualities == model.qualities,
                       pickingSound: model.pickingSound && video.qualities == model.qualities)
     }
@@ -365,7 +365,7 @@ final class VideoViewPanel: VRPanel {
             x += size.width + 14
             // The stream's qualities, each with its own sound; 1440p where it isn't one of them.
             let chosen = model.qualities.filter { $0 <= model.sound ?? 0 }.max()
-            for quality in model.qualities.prefix(10) {
+            for quality in model.qualities.count > 1 ? Array(model.qualities.prefix(10)) : [] {
                 let label = "\(quality)p"
                 let w = NightGlass.textSize(label, style: .label).width + 28
                 button(ctx, "sound:\(quality)", label, CGRect(x: x, y: y + 2, width: w, height: 40), selected: !Settings.shared.streamDirectSound && quality == chosen)

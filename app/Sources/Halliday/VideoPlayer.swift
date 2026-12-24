@@ -62,6 +62,16 @@ final class VideoPlayer {
     /// A stream's picture is FFmpeg's and its sound AVPlayer's: "Best sound" acts on it.
     private(set) var soundFromStream = false
 
+    /// The Sound list's choice (see `OneDownload.listed`).
+    var soundChoice: Int? {
+#if UNICORN
+        return OneDownload.listed(web: url?.isFileURL == false, ownDecoder: unicorn != nil, stream: soundFromStream,
+                                  qualities: qualities.count, height: Settings.shared.streamSoundHeight)
+#else
+        return nil
+#endif
+    }
+
     /// The sound from the stream's quality of this height, from the same moment: AVPlayer
     /// gets a new item, the picture's decoder stays.
     func setSoundQuality(_ height: Int) {
@@ -523,13 +533,14 @@ final class VideoPlayer {
             // On the web the page's own asset is the clock: a composition of its sound alone
             // would fetch it without the cookies and headers. Its picture is switched off below.
             let silent = candidate.ownSound ? SilentClock.file(seconds: candidate.duration) : nil
+            // No clock to be had: AVPlayer plays the sound after all.
+            if silent == nil { candidate.dropSound() }
             if let silent {
                 // FFmpeg plays the sound too: AVPlayer only keeps time, and fetches nothing.
                 clock = AVURLAsset(url: silent)
                 playlist = candidate.size
                 log("[sound] one download: the picture's own sound")
             } else if candidate.isPlaylist {
-                candidate.dropSound()
                 // AVFoundation lists no tracks for HLS, so none can be asked for.
                 let height = Settings.shared.streamSoundHeight
                 let narrowed = await StreamMaster.asset(url: url, headers: headers, cookies: cookies, height: height)

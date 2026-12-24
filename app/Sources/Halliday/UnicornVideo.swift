@@ -70,8 +70,8 @@ final class UnicornVideo: @unchecked Sendable {
         duration = uvr_duration(handle)
         hasSound = uvr_has_sound(handle) != 0
         soundCodec = String(cString: uvr_sound_codec(handle))
-        // Only a playlist is fetched twice otherwise; without a length there is no clock.
-        sound = playSound && isPlaylist && duration > 0 && uvr_sound_open(handle) != 0 ? StreamAudio() : nil
+        sound = OneDownload.decodes(asked: playSound, web: web, duration: duration) && uvr_sound_open(handle) != 0
+            ? StreamAudio() : nil
         ownSound = sound != nil
 
         DispatchQueue.global(

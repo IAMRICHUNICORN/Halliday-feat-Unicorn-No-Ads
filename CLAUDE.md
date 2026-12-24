@@ -855,7 +855,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   A stream's sound is AVPlayer's: it gets a master playlist of one quality, up to 1440p
   unless another is chosen in the view drawer (`StreamSound.swift`, `StreamMaster.swift`, `tools/test-stream-sound.sh`).
   "1 download" in the same list (off by default): FFmpeg decodes the sound from the
-  picture's own segments (`uvr_sound_*`, `StreamAudio.swift`), AVPlayer keeps time on a silent
+  picture's own download, a stream's segments or one web file (`OneDownload`; `uvr_sound_*`, `StreamAudio.swift`), AVPlayer keeps time on a silent
   file (`SilentClock`) and the sound follows it (`SoundFollow.swift`,
   `tools/test-stream-audio.sh`); no subtitles from the stream in this mode.
   Halliday's volume is for the pages' own media too (`app/Resources/page-volume.js`: the
