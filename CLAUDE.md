@@ -852,8 +852,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   overlay of the page, and stamped with the pose id along the top edge, 12 squares in from the left
   (`STAMP_OFFSET` in the bridge = `AppDelegate.stampOffset`): the page fills the window up to its
   rounded top corners, which clip anything in the corner.
-  A stream's sound is AVPlayer's; with "Best sound" it gets a master playlist of one
-  quality, up to 720p (`StreamSound.swift`, `StreamMaster.swift`, `tools/test-stream-sound.sh`).
+  A stream's sound is AVPlayer's: it gets a master playlist of one quality, up to 1440p
+  unless another is chosen in the view drawer (`StreamSound.swift`, `StreamMaster.swift`, `tools/test-stream-sound.sh`).
   With "In window" (browser settings, off by default) a page's full screen stays in the
   window (`app/Resources/page-fullscreen.js`, `tools/test-page-fullscreen.sh`).
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and

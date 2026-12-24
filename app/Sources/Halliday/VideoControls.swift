@@ -164,9 +164,10 @@ final class VideoControls: VRPanel {
         case "recenter": onRecenter?()
         case "comfort":
             onInfo?("Side comfort: \(video.cycleSideComfort())")
-        case "bestsound":
-            video.toggleBestSound()
-            onInfo?("Best sound \(Settings.shared.bestStreamSound ? "on" : "off"): open the video again")
+        case let id where id.hasPrefix("sound:"):
+            guard let height = Int(id.dropFirst(6)), height != Settings.shared.streamSoundHeight else { break }
+            video.setSoundQuality(height)
+            onInfo?("Sound of \(height)p")
         case "sharp":
             video.toggleSharp()
             onInfo?("Sharp: \(Settings.shared.sharpVideo ? "on" : "off")")
@@ -277,10 +278,12 @@ final class VideoViewPanel: VRPanel {
         var sharp: Bool?
         /// "Side comfort" on or off (nil: not a 3D video around the viewer).
         var comfort: Bool?
-        /// "Best sound" on or off (nil: not a stream).
-        var bestSound: Bool?
+        /// The quality the sound is from (nil: not a stream with several).
+        var sound: Int?
         /// The list of qualities is out, in place of the drawer's other controls.
         var picking = false
+        /// The same list, for the sound.
+        var pickingSound = false
     }
 
     private var model = Model() {
@@ -303,6 +306,11 @@ final class VideoViewPanel: VRPanel {
                 return
             }
             if id.hasPrefix("quality:") { model.picking = false }
+            if id == "sound" || id == "soundClose" {
+                model.pickingSound = id == "sound"
+                return
+            }
+            if id.hasPrefix("sound:") { model.pickingSound = false }
             onChoose?(id)
             refresh()
         }
@@ -321,8 +329,9 @@ final class VideoViewPanel: VRPanel {
                       qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
                       sharp: video.format.projection == 3 ? nil : Settings.shared.sharpVideo,
                       comfort: video.format.stereo != 0 && video.format.projection != 3 ? Settings.shared.sideComfort : nil,
-                      bestSound: video.soundFromStream ? Settings.shared.bestStreamSound : nil,
-                      picking: model.picking && video.qualities == model.qualities)
+                      sound: video.soundFromStream && video.qualities.count > 1 ? Settings.shared.streamSoundHeight : nil,
+                      picking: model.picking && video.qualities == model.qualities,
+                      pickingSound: model.pickingSound && video.qualities == model.qualities)
     }
 
     override func drawBackground(in ctx: CGContext) {
@@ -342,6 +351,22 @@ final class VideoViewPanel: VRPanel {
                 x += w + 8
             }
             iconButton(ctx, "qualityClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
+            return
+        }
+        if model.pickingSound {
+            let title = "Sound"
+            let size = NightGlass.textSize(title, style: .label)
+            NightGlass.drawText(title, at: CGPoint(x: x, y: y + 22 - size.height / 2), style: .label, color: NightGlass.secondary)
+            x += size.width + 14
+            // The stream's qualities, each with its own sound; 1440p where it isn't one of them.
+            let chosen = model.qualities.filter { $0 <= model.sound ?? 0 }.max()
+            for quality in model.qualities.prefix(10) {
+                let label = "\(quality)p"
+                let w = NightGlass.textSize(label, style: .label).width + 28
+                button(ctx, "sound:\(quality)", label, CGRect(x: x, y: y + 2, width: w, height: 40), selected: quality == chosen)
+                x += w + 8
+            }
+            iconButton(ctx, "soundClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
             return
         }
         // Zoom: smaller, how much, larger.
@@ -385,9 +410,8 @@ final class VideoViewPanel: VRPanel {
             button(ctx, "sharp", "Sharp", CGRect(x: end - w, y: y + 2, width: w, height: 40), kind: sharp ? .main : .plain)
             end -= w + 8
         }
-        if let best = model.bestSound {
-            iconButton(ctx, "bestsound", "hifispeaker", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 15,
-                       tint: best ? NightGlass.accent : nil)
+        if model.sound != nil {
+            iconButton(ctx, "sound", "hifispeaker", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 15)
             end -= 48
         }
         if let comfort = model.comfort {

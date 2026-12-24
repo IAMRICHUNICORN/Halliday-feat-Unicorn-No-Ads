@@ -24,6 +24,8 @@ final class VideoPlayer {
     /// Fetches the sound of a web video AVFoundation can't read itself (WebSoundLoader.swift).
     private var soundLoader: WebSoundLoader?
     private var streamMaster: StreamMaster?
+    /// Where a stream's sound comes from, to fetch it again in another quality.
+    private var soundSource: (url: URL, headers: [String: String], cookies: [HTTPCookie])?
     private var switchingQuality = false
 #endif
     private var target: MTLTexture?
@@ -60,9 +62,43 @@ final class VideoPlayer {
     /// A stream's picture is FFmpeg's and its sound AVPlayer's: "Best sound" acts on it.
     private(set) var soundFromStream = false
 
-    /// "Best sound" on or off, from the next time a stream is opened (StreamSound.swift).
-    func toggleBestSound() {
-        Settings.shared.bestStreamSound.toggle()
+    /// The sound from the stream's quality of this height, from the same moment: AVPlayer
+    /// gets a new item, the picture's decoder stays.
+    func setSoundQuality(_ height: Int) {
+        guard height != Settings.shared.streamSoundHeight else { return }
+        Settings.shared.streamSoundHeight = height
+#if UNICORN
+        guard soundFromStream, let source = soundSource else { return }
+        let opening = openCount
+        Task {
+            let narrowed = await StreamMaster.asset(url: source.url, headers: source.headers, cookies: source.cookies, height: height)
+            // Closed, another video, or another choice meanwhile.
+            guard openCount == opening, Settings.shared.streamSoundHeight == height, let player else { return }
+            guard let narrowed else {
+                onNotice?("The sound of \(height)p couldn't be opened", true)
+                return
+            }
+            let new = AVPlayerItem(asset: narrowed.0)
+            let group = try? await narrowed.0.loadMediaSelectionGroup(for: .legible)
+            guard openCount == opening, Settings.shared.streamSoundHeight == height else { return }
+            if let subtitleOutput {
+                item?.remove(subtitleOutput)
+                new.add(subtitleOutput)
+            }
+            legible = group
+            legibleOptions = group?.options.filter { !$0.hasMediaCharacteristic(.containsOnlyForcedSubtitles) } ?? []
+            if subtitleChoice > legibleOptions.count { subtitleChoice = 0 }
+            if let group { new.select(subtitleChoice > 0 ? legibleOptions[subtitleChoice - 1] : nil, in: group) }
+            let at = player.currentTime()
+            item = new
+            streamMaster = narrowed.1
+            Self.silencePicture(of: new)
+            player.replaceCurrentItem(with: new)
+            _ = await player.seek(to: at)
+            log("[sound] the sound of \(height)p")
+            logStreamQuality(new)
+        }
+#endif
     }
 
     /// What AVPlayer then plays, once it has settled.
@@ -107,6 +143,7 @@ final class VideoPlayer {
 #endif
     }
     private var audible: AVMediaSelectionGroup?
+    private var subtitleOutput: AVPlayerItemLegibleOutput?
     private var legible: AVMediaSelectionGroup?
     private var legibleOptions: [AVMediaSelectionOption] = []
     private var legibleReceiver: LegibleReceiver?
@@ -485,11 +522,9 @@ final class VideoPlayer {
             // would fetch it without the cookies and headers. Its picture is switched off below.
             if candidate.isPlaylist {
                 // AVFoundation lists no tracks for HLS, so none can be asked for.
-                var narrowed: (AVURLAsset, StreamMaster)?
-                if Settings.shared.bestStreamSound {
-                    narrowed = await StreamMaster.asset(url: url, headers: headers, cookies: cookies)
-                    log(narrowed == nil ? "[sound] the stream's own qualities" : "[sound] best sound: one quality, up to \(StreamSound.height)p")
-                }
+                let height = Settings.shared.streamSoundHeight
+                let narrowed = await StreamMaster.asset(url: url, headers: headers, cookies: cookies, height: height)
+                log(narrowed == nil ? "[sound] the stream's own qualities" : "[sound] one quality for the sound, up to \(height)p")
                 clock = narrowed?.0 ?? AVURLAsset(url: url, options: options)
                 master = narrowed?.1
                 playlist = candidate.size
@@ -635,13 +670,14 @@ final class VideoPlayer {
         // AVPlayer is only the sound of a playlist: let it fetch the smallest quality.
         soundFromStream = playlist != nil
         if soundFromStream {
-            // Without the one-quality list (Best sound off, or it couldn't be made) AVPlayer is
+            // Without the one-quality list (it couldn't be made) AVPlayer is
             // held to the lowest: with no limit it fetched the 4K picture a second time.
             if master == nil {
                 item.preferredPeakBitRate = 1
                 item.preferredMaximumResolution = CGSize(width: 426, height: 240)
             }
             logStreamQuality(item)
+            soundSource = (url, headers, cookies)
         }
 #endif
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
@@ -664,6 +700,7 @@ final class VideoPlayer {
         text.suppressesPlayerRendering = true
         text.setDelegate(receiver, queue: .main)
         item.add(text)
+        subtitleOutput = text
         legibleReceiver = receiver
         self.item = item
         subtitleChoice = 0
@@ -738,6 +775,7 @@ final class VideoPlayer {
         soundLoader?.stop()
         soundLoader = nil
         streamMaster = nil
+        soundSource = nil
 #endif
         qualities = []
         quality = 0

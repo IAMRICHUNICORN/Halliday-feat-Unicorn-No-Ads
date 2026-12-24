@@ -12,7 +12,7 @@ final class StreamMaster: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
 
     /// Nil: the stream is played as it is.
     @MainActor
-    static func asset(url: URL, headers: [String: String], cookies: [HTTPCookie]) async -> (AVURLAsset, StreamMaster)? {
+    static func asset(url: URL, headers: [String: String], cookies: [HTTPCookie], height: Int) async -> (AVURLAsset, StreamMaster)? {
         let configuration = URLSessionConfiguration.ephemeral
         for cookie in cookies { configuration.httpCookieStorage?.setCookie(cookie) }
         var request = URLRequest(url: url, timeoutInterval: 10)
@@ -22,7 +22,7 @@ final class StreamMaster: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
         guard let (data, response) = try? await session.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200, data.count < 1 << 20,
               let text = String(data: data, encoding: .utf8),
-              let narrowed = StreamSound.narrowed(text, base: response.url ?? url),
+              let narrowed = StreamSound.narrowed(text, base: response.url ?? url, height: height),
               let own = URL(string: "halliday-master:///master.m3u8") else { return nil }
         let master = StreamMaster(narrowed)
         var options: [String: Any] = [:]

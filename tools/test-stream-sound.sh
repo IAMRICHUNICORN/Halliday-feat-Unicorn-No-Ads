@@ -6,4 +6,4 @@ swiftc "$root/app/Sources/Halliday/StreamSound.swift" "$root/tools/tests/StreamS
 "$out/t"
 grep -q "StreamMaster.asset" "$root/app/Sources/Halliday/VideoPlayer.swift"
 grep -q "preferredPeakBitRate = 1" "$root/app/Sources/Halliday/VideoPlayer.swift"
-grep -q 'case "bestsound"' "$root/app/Sources/Halliday/VideoControls.swift"
+grep -q 'hasPrefix("sound:")' "$root/app/Sources/Halliday/VideoControls.swift"
