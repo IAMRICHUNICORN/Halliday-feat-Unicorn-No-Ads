@@ -10,7 +10,7 @@ final class QuickSettings: VRPanel {
     var onAllSettings: (() -> Void)?
 
     private static let margin: CGFloat = 24 // room for the shadow
-    private static let width: CGFloat = 440, height: CGFloat = 534
+    private static let width: CGFloat = 440, height: CGFloat = 582
     private var glassRect: CGRect { CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height) }
     /// Slider tracks as drawn, for dragging.
     private var tracks: [String: CGRect] = [:]
@@ -30,6 +30,8 @@ final class QuickSettings: VRPanel {
             settings.mode = mode
         } else if id == "recenter" {
             onRecenter?()
+        } else if id == "black" {
+            settings.blackBackground.toggle()
         } else if id == "all" {
             onAllSettings?()
         }
@@ -80,6 +82,10 @@ final class QuickSettings: VRPanel {
                    fraction: CGFloat((settings.panelDistance - dr.lowerBound) / (dr.upperBound - dr.lowerBound)), x: x, y: y, width: w)
         y = slider(ctx, "dimming", title: "Environment dimming", value: "\(Int((settings.dimming * 100).rounded()))%",
                    fraction: CGFloat(settings.dimming / Settings.dimmingRange.upperBound), x: x, y: y, width: w)
+
+        self.button(ctx, "black", settings.blackBackground ? "Black background: on" : "Black background: off",
+                    CGRect(x: x, y: y, width: w, height: 40), symbol: settings.blackBackground ? "moon.fill" : "moon", kind: .quiet)
+        y += 48
 
         // Recenter.
         let button = CGRect(x: x, y: y + 4, width: w, height: 52)

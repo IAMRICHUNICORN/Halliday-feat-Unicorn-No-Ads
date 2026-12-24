@@ -37,6 +37,10 @@ final class PanelBar: VRPanel {
     var pageFullscreen: Bool? {
         didSet { if pageFullscreen != oldValue, hasVolume { setNeedsDisplay() } }
     }
+    /// A browser window's bar: whether the background is black.
+    var black = false {
+        didSet { if black != oldValue, hasVolume { setNeedsDisplay() } }
+    }
     var volume: Float = 0 {
         didSet { if volume != oldValue, hasVolume { setNeedsDisplay() } }
     }
@@ -92,9 +96,17 @@ final class PanelBar: VRPanel {
         // Large, to be hit easily: everything left of the handle that the close button leaves.
         if hasVolume, let full = pageFullscreen {
             let start = alone ? Self.margin : Self.margin + buttonsWidth + 10
+            let end = (alone ? hit.maxX : Self.margin + side) - Self.button - Self.gap
             button(ctx, "full", full ? "Exit full screen" : "Full screen",
-                   CGRect(x: start, y: y, width: (alone ? hit.maxX : Self.margin + side) - start, height: Self.button),
+                   CGRect(x: start, y: y, width: end - start, height: Self.button),
                    symbol: full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+        }
+        if hasVolume {
+            // Black background: lit while on.
+            let rect = CGRect(x: (alone ? hit.maxX : Self.margin + side) - Self.button, y: y, width: Self.button, height: Self.button)
+            NightGlass.fill(ctx, rect.insetBy(dx: 2, dy: 2), radius: Self.button / 2, color: black ? NightGlass.accent : NightGlass.solidGlass)
+            iconButton(ctx, "black", black ? "moon.fill" : "moon", rect, symbolSize: 13, quiet: true)
+            if hovered == "black", pressed == nil { tooltip = (black ? "Show the background" : "Black background", rect.midX) }
         }
 
         if hasVolume {

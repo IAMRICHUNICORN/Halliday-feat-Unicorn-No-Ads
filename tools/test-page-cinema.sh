@@ -9,3 +9,7 @@ grep -q '__hallidayToggleFullscreen()' "$root/app/Sources/Halliday/BrowserWindow
 grep -q 'type: "fullscreen"' "$root/app/Resources/page-fullscreen.js"
 grep -q 'case "fullscreen":' "$root/app/Sources/Halliday/BrowserWindow.swift"
 grep -q 'PageCinema.controlsShown(' "$root/app/Sources/Halliday/AppDelegate.swift"
+# Black background, and the pointer gone while the mouse rests.
+grep -q 'baseDimming = s.blackBackground ? 1 : s.dimming' "$root/app/Sources/Halliday/AppDelegate.swift"
+grep -q 'seeThrough = Settings.shared.blackBackground ? 0' "$root/app/Sources/Halliday/AppDelegate.swift"
+grep -q 'if resting { (renderer.saber, renderer.cursorDirection) = (nil, nil) }' "$root/app/Sources/Halliday/AppDelegate.swift"

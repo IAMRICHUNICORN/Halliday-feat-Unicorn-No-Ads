@@ -41,6 +41,10 @@ final class Settings {
     }
 
     /// How much the environment is dimmed around the panels (0 none … 0.9).
+    /// Nothing around what is watched: the place is black and passthrough isn't shown.
+    var blackBackground: Bool {
+        didSet { defaults.set(blackBackground, forKey: "blackBackground"); changed() }
+    }
     static let dimmingRange: ClosedRange<Float> = 0...0.9
     var dimming: Float {
         didSet { defaults.set(dimming, forKey: "dimming"); changed() }
@@ -375,6 +379,7 @@ final class Settings {
         mode = defaults.string(forKey: "mode").flatMap(Mode.init(rawValue:)) ?? .seated
         let d = defaults.object(forKey: "panelDistance") as? Float ?? 1.4
         panelDistance = min(max(d, Self.panelDistanceRange.lowerBound), Self.panelDistanceRange.upperBound)
+        blackBackground = defaults.bool(forKey: "blackBackground")
         dimming = min(max(defaults.object(forKey: "dimming") as? Float ?? 0, 0), Self.dimmingRange.upperBound)
     }
 }

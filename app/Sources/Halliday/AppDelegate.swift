@@ -275,6 +275,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     private var cinemaMouse = CGPoint.zero
     private var cinemaMoved: CFTimeInterval = 0
     private var cinemaControls = false
+    private var pointerRestMouse = CGPoint.zero
+    private var pointerRestMoved: CFTimeInterval = 0
     /// A window being dragged by its bar: the offset between the pointer and the window's center
     /// (as angles from the head), its distance, and its scale per meter of distance.
     private var drag: (window: CGWindowID, yaw: Float, pitch: Float, distance: Float, scale: Float)?
@@ -1957,7 +1959,7 @@ if !open, passthroughForVideo {
         let target: Float = passthrough && passthroughCounter >= 0 ? 1 : 0
         passthroughShown += (target - passthroughShown) * 0.12
         if abs(target - passthroughShown) < 0.004 { passthroughShown = target }
-        renderer.seeThrough = passthroughShown
+        renderer.seeThrough = Settings.shared.blackBackground ? 0 : passthroughShown
         if !passthrough, passthroughShown == 0, passthroughCounter == -1 { renderer.setCameraPicture(nil, width: 0, height: 0) }
     }
 
@@ -2557,7 +2559,7 @@ if !open, passthroughForVideo {
         resizeTarget = nil
         guard drag == nil, !wm.windowsHidden, !browsers.contains(where: { $0.xrActive }) else { return }
         var best: (MacWindow, ResizeHandle.Corner, Float)?
-        for w in wm.windows where !w.hidden {
+        for w in wm.windows where !w.hidden && (cinema == nil || cinema?.window == w.windowID) {
             guard let p = pointOnPlane(origin: w.layer.position, orientation: w.layer.orientation) else { continue }
             let distance = wm.nominalDistance(of: w.windowID)
             let half = SIMD2(w.layer.width / 2, w.layer.height / 2)
@@ -3141,7 +3143,7 @@ if !open, passthroughForVideo {
         let ipd = renderer?.ipd ?? 0.064
         for b in browsers { b.configureXR(ipd: ipd, fovLeft: Optics.fov(.left), fovRight: Optics.fov(.right), eyeSize: s.vrPageEye) }
         applyVolume()
-        renderer?.baseDimming = s.dimming
+        renderer?.baseDimming = s.blackBackground ? 1 : s.dimming
         if s.environment != appliedEnvironment, !CommandLine.arguments.contains("--environment") {
             appliedEnvironment = s.environment
             environments?.apply(s.environment)
@@ -3453,6 +3455,7 @@ if !open, passthroughForVideo {
                     }
                     b.onActivate = { [weak self] control in
                         if control == "close" { self?.closePanel(id) } else if control == "back" { self?.sendBackPanel(id) }
+                        else if control == "black" { Settings.shared.blackBackground.toggle() }
                         else if control == "full" {
                             self?.browsers.first { CGWindowID($0.window.windowNumber) == id }?.togglePageFullscreen()
                         }
@@ -3461,6 +3464,7 @@ if !open, passthroughForVideo {
                     return b
                 }()
                 panel.volume = Settings.shared.browserVolume
+                panel.black = Settings.shared.blackBackground
                 panel.pageFullscreen = Settings.shared.pageFullscreenInWindow
                     ? browsers.first { CGWindowID($0.window.windowNumber) == id }?.pageFullscreen : nil
                 panel.attach(below: w.layer, distance: wm.nominalDistance(of: id), gap: 10)
@@ -3552,7 +3556,7 @@ if !open, passthroughForVideo {
             + shown(setupPanel, setupPanelOpen, sounds: true)
         var layers = shown(dock, chromeVisible) + controlLayers + overlays
             + shown(quickSettings, quickSettingsOpen && chromeVisible, sounds: true)
-            + browserLayers + barLayers + shown(resizeHandle, resizeTarget != nil && full == nil, tier: 0)
+            + browserLayers + barLayers + shown(resizeHandle, resizeTarget != nil, tier: 0)
             + dropSlots.flatMap { shown($0.panel, dropSlotsShown) }
         if let calibrating = eyeCalibration { layers = calibrating.layers }
         if layers.count != wm.uiLayers.count || zip(layers, wm.uiLayers).contains(where: { $0 !== $1 }) { wm.uiLayers = layers }
@@ -5217,7 +5221,17 @@ if !open, passthroughForVideo {
         if eyeCalibration != nil { (renderer.saber, renderer.cursorDirection) = (nil, nil) }
         // Nor the pointer's ring: over a video each eye saw it on its own, as two white dots.
         if video?.isOpen == true, !chromeShown, !gameActive { renderer.cursorDirection = nil }
-        updateAppCursor(on: gameActive ? nil : hitLayer, at: head.position + pointerWorld * (landing ?? 1.6))
+        // The mouse's pointer is drawn only while it moves (a press counts).
+        let mouse = NSEvent.mouseLocation, moment = CACurrentMediaTime()
+        if pointerDown || drag != nil || resizing != nil || hypot(mouse.x - pointerRestMouse.x, mouse.y - pointerRestMouse.y) > 2 {
+            pointerRestMoved = moment
+        }
+        pointerRestMouse = mouse
+        let resting = !gameActive && !senseHasPointer && eyeCalibration == nil
+            && !PageCinema.controlsShown(now: moment, lastMove: max(pointerRestMoved, moment - InputState.shared.sinceMouseMoved),
+                                         pointerOnThem: false)
+        if resting { (renderer.saber, renderer.cursorDirection) = (nil, nil) }
+        updateAppCursor(on: gameActive || resting ? nil : hitLayer, at: head.position + pointerWorld * (landing ?? 1.6))
         trace.part("interface")
         // Follow the real windows and their menus/popovers (~15 Hz; only asks the window server).
         if CACurrentMediaTime() - lastFrameRefresh > 1.0 / 15 {
