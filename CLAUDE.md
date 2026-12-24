@@ -866,6 +866,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   window is held straight ahead with no dock and no browser's bar; the bar under it has only
   "Exit full screen", Black background and the volume, after a movement; its corners resize it.
   Black background (that button and quick settings) dims the place fully and hides passthrough.
+  The player's eyes button lists Side comfort's choices; "Blink + hold" stays flat until three
+  quick blinks (`SideComfort.hold`).
   The mouse's pointer is drawn only while it moves. (`PageCinema.swift`, `tools/test-page-cinema.sh`). A browser window's bar has the volume and a large "Full screen" button.
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and
   `XRMediaBinding` video layers are composited by `GLCompositor` (or, for WebGPU, shown from the

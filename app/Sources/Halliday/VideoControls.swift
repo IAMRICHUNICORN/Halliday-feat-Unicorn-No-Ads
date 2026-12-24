@@ -162,8 +162,10 @@ final class VideoControls: VRPanel {
             video.setQuality(next)
             onInfo?("Loading \(next)p")
         case "recenter": onRecenter?()
-        case "comfort":
-            onInfo?("Side comfort: \(video.cycleSideComfort())")
+        case let id where id.hasPrefix("eyes:"):
+            guard let mode = SideComfort.Mode(rawValue: String(id.dropFirst(5))) else { break }
+            video.sideComfortMode = mode
+            onInfo?(mode == .hold ? "Eyes: look aside and blink to hold 2D · three quick blinks for 3D" : "Eyes: \(mode.label)")
         case "sound:direct":
             Settings.shared.streamDirectSound.toggle()
             onInfo?("One download \(Settings.shared.streamDirectSound ? "on" : "off"): open the video again")
@@ -281,14 +283,16 @@ final class VideoViewPanel: VRPanel {
         var smooth: Bool?
         /// "Sharp" on or off (nil: a flat screen, where it doesn't act).
         var sharp: Bool?
-        /// "Side comfort" on or off (nil: not a 3D video around the viewer).
-        var comfort: Bool?
+        /// What the eyes do ("Side comfort"; nil: not a 3D video around the viewer).
+        var comfort: SideComfort.Mode?
         /// The quality the sound is from (nil: not a stream with several).
         var sound: Int?
         /// The list of qualities is out, in place of the drawer's other controls.
         var picking = false
         /// The same list, for the sound.
         var pickingSound = false
+        /// The same list, for the eyes.
+        var pickingEyes = false
     }
 
     private var model = Model() {
@@ -316,6 +320,11 @@ final class VideoViewPanel: VRPanel {
                 return
             }
             if id.hasPrefix("sound:") { model.pickingSound = false }
+            if id == "comfort" || id == "eyesClose" {
+                model.pickingEyes = id == "comfort"
+                return
+            }
+            if id.hasPrefix("eyes:") { model.pickingEyes = false }
             onChoose?(id)
             refresh()
         }
@@ -333,10 +342,11 @@ final class VideoViewPanel: VRPanel {
                       quality: video.qualities.count > 1 ? "\(video.quality)p" : nil,
                       qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
                       sharp: video.format.projection == 3 ? nil : Settings.shared.sharpVideo,
-                      comfort: video.format.stereo != 0 && video.format.projection != 3 ? Settings.shared.sideComfort : nil,
+                      comfort: video.format.stereo != 0 && video.format.projection != 3 ? video.sideComfortMode : nil,
                       sound: video.soundChoice,
                       picking: model.picking && video.qualities == model.qualities,
-                      pickingSound: model.pickingSound && video.qualities == model.qualities)
+                      pickingSound: model.pickingSound && video.qualities == model.qualities,
+                      pickingEyes: model.pickingEyes)
     }
 
     override func drawBackground(in ctx: CGContext) {
@@ -376,6 +386,19 @@ final class VideoViewPanel: VRPanel {
             button(ctx, "sound:direct", one, CGRect(x: x + 6, y: y + 2, width: w, height: 40),
                    selected: Settings.shared.streamDirectSound)
             iconButton(ctx, "soundClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
+            return
+        }
+        if model.pickingEyes {
+            let title = "Eyes"
+            let size = NightGlass.textSize(title, style: .label)
+            NightGlass.drawText(title, at: CGPoint(x: x, y: y + 22 - size.height / 2), style: .label, color: NightGlass.secondary)
+            x += size.width + 14
+            for mode in SideComfort.Mode.allCases {
+                let w = NightGlass.textSize(mode.label, style: .label).width + 28
+                button(ctx, "eyes:\(mode.rawValue)", mode.label, CGRect(x: x, y: y + 2, width: w, height: 40), selected: mode == model.comfort)
+                x += w + 8
+            }
+            iconButton(ctx, "eyesClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
             return
         }
         // Zoom: smaller, how much, larger.
@@ -425,7 +448,7 @@ final class VideoViewPanel: VRPanel {
         }
         if let comfort = model.comfort {
             iconButton(ctx, "comfort", "eyes", CGRect(x: end - 44, y: y, width: 44, height: 44), symbolSize: 15,
-                       tint: comfort ? NightGlass.accent : nil)
+                       tint: comfort != .off ? NightGlass.accent : nil)
             end -= 48
         }
         // A video made for passthrough: which backdrop of it is the room's (each click the next).

@@ -6,6 +6,21 @@
 // Pure (no AppKit), so `tools/test-side-comfort.sh` runs it.
 
 struct SideComfort {
+    /// The choices of the player's list.
+    enum Mode: String, CaseIterable {
+        case off, blink, hold, soft, switching
+        var label: String {
+            switch self {
+            case .off: "Off"
+            case .blink: "Blink"
+            case .hold: "Blink + hold"
+            case .soft: "Soft edges"
+            case .switching: "Automatic"
+            }
+        }
+    }
+    /// "Blink + hold": flat stays flat until three blinks within this many seconds.
+    static let quick = 1.5
     /// "Soft edges": degrees to either side of the video's middle where the ramp begins and
     /// where it is flat (repeated in the shader).
     static let softFrom = 45.0, softTo = 65.0
@@ -31,6 +46,9 @@ struct SideComfort {
     static let closed = 0.06, longest = 1.0
 
     var masked = false
+    /// With `masked`: a blink aside makes it flat, only three quick blinks bring 3D back.
+    var hold = false
+    private var blinks: [Double] = []
     private var blinked = false
 
     /// 0: 3D as the video is; 1: both eyes see the left picture.
@@ -71,6 +89,16 @@ struct SideComfort {
         guard !blinked else { return flatten }
         blinked = true
         let side = abs(eyes), look = abs(lookYaw(eyes))
+        if hold {
+            blinks = blinks.filter { now - $0 < Self.quick } + [now]
+            if flat, blinks.count >= 3 {
+                (flat, blinks) = (false, [])
+            } else if !flat, side > Self.eyesOut || look > Self.lookOut {
+                (flat, blinks) = (true, [])
+            }
+            flatten = flat ? 1 : 0
+            return flatten
+        }
         flat = flat ? !(side < Self.eyesBack && look < Self.lookBack) : side > Self.eyesOut || look > Self.lookOut
         flatten = flat ? 1 : 0
         return flatten

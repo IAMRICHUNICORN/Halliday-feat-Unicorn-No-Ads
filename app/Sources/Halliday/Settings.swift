@@ -83,6 +83,10 @@ final class Settings {
     var pageFullscreenInWindow: Bool {
         didSet { defaults.set(pageFullscreenInWindow, forKey: "pageFullscreenInWindow"); changed() }
     }
+    /// Side comfort at a blink that stays until three quick blinks.
+    var sideComfortHold: Bool {
+        didSet { defaults.set(sideComfortHold, forKey: "sideComfortHold"); changed() }
+    }
     /// Side comfort switching only where it is not seen (a blink, a fast movement).
     var sideComfortMasked: Bool {
         didSet { defaults.set(sideComfortMasked, forKey: "sideComfortMasked"); changed() }
@@ -371,6 +375,7 @@ final class Settings {
         pageFullscreenInWindow = true
         sideComfortSoft = false
         sideComfortMasked = true
+        sideComfortHold = false
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []
