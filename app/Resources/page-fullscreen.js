@@ -8,34 +8,41 @@
   let current = null, before = null;
   // The whole page already fills the window: it is only told it is full screen.
   const isPage = (el) => el === document.documentElement || el === document.body;
-  // A page told it is full screen should make its video fill the window. YouTube in Halliday
-  // doesn't: then the player is stretched over the window here, and the next request (it
-  // doesn't know it is full screen) puts it back.
+  // A page told it is full screen should show its video alone. YouTube in Halliday stays in its
+  // wide mode, header and search box above: the player is stretched over the window here, and the
+  // next request puts it back.
   const styled = "data-halliday-full";
   let cover = null, coverStyle = null, sheet = null;
   const fill = () => {
     const video = [...(document.querySelectorAll?.("video") || [])]
       .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
     if (!video) return;
-    const box = video.getBoundingClientRect();
-    const reported = "video " + Math.round(box.width) + "x" + Math.round(box.height) +
-      " in " + window.innerWidth + "x" + window.innerHeight;
-    if (box.width >= window.innerWidth * 0.9 || box.height >= window.innerHeight * 0.9) {
-      console.warn("halliday: page full screen: the page filled it, " + reported);
-      return;
-    }
-    console.warn("halliday: page full screen: the page didn't, " + reported + "; the player is stretched");
+    console.warn("halliday: page full screen: the player is stretched");
     cover = video.closest("#movie_player, .html5-video-player") || video.parentElement;
     coverStyle = { style: cover.getAttribute("style"), popover: cover.getAttribute("popover") };
     sheet = document.createElement("style");
     // The video and the boxes holding it: YouTube sizes them in pixels, or not at all.
-    sheet.textContent = `[${styled}] :has(> video),[${styled}] video{width:100%!important;height:100%!important;` +
+    // The player's own panels too: gone while the mouse rests, back when it moves.
+    sheet.textContent = `[${styled}][${resting}] :is(.ytp-chrome-top,.ytp-chrome-bottom,.ytp-gradient-top,` +
+      ".ytp-gradient-bottom,.ytp-ce-element,.ytp-pause-overlay,.ytp-watermark,.iv-branding)" +
+      `{opacity:0!important}[${styled}][${resting}],[${styled}][${resting}] *{cursor:none!important}` +
+      `[${styled}] :has(> video),[${styled}] video{width:100%!important;height:100%!important;` +
       `left:0!important;top:0!important}[${styled}] video{object-fit:contain!important}`;
     document.documentElement.appendChild(sheet);
     cover.setAttribute(styled, "");
+    stir();
     stretch(cover);
     window.dispatchEvent(new Event("resize"));
   };
+  const resting = "data-halliday-resting";
+  let rest = 0;
+  const stir = () => {
+    if (!cover) return;
+    cover.removeAttribute(resting);
+    clearTimeout(rest);
+    rest = setTimeout(() => cover?.setAttribute(resting, ""), 2000);
+  };
+  window.addEventListener("mousemove", stir, true);
   const stretch = (el) => {
     const style = el.getAttribute("style");
     el.setAttribute("popover", "manual");
@@ -73,6 +80,7 @@
     if (before) restore(el, before);
     if (cover) {
       cover.removeAttribute(styled);
+      cover.removeAttribute(resting);
       restore(cover, coverStyle);
       sheet.remove();
       cover = coverStyle = sheet = null;
@@ -95,7 +103,7 @@
     if (isPage(this)) {
       before = null;
       tell(this);
-      setTimeout(() => { if (current === this && !cover) fill(); }, 700);
+      setTimeout(() => { if (current === this && !cover) fill(); }, 300);
       return Promise.resolve();
     }
     before = { style: this.getAttribute("style"), popover: this.getAttribute("popover") };
@@ -116,14 +124,9 @@
   for (const name of ["fullscreenElement", "webkitFullscreenElement", "webkitCurrentFullScreenElement"]) get(Document.prototype, name, () => current);
   for (const name of ["fullscreen", "webkitIsFullScreen"]) get(Document.prototype, name, () => current !== null);
   for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled"]) get(Document.prototype, name, () => true);
-  // While this is being tried: whether it runs here, and whether clicks reach the player.
   if (window === window.top) {
     say(false); // a page just loaded is not full screen
     console.warn("halliday: page full screen in window is on in this page");
-    let told = 0;
-    window.addEventListener("click", (e) => {
-      if (told++ < 40) console.warn("halliday: click on " + e.target.tagName + " " + String(e.target.className).slice(0, 60));
-    }, true);
   }
   // Halliday's own button under the window: the way back, else the player's button (so the
   // player knows), else its largest video or framed player.

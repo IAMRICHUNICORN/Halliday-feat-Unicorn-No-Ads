@@ -273,6 +273,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     /// A page's full screen: its window held ahead, and the place it had before.
     private var cinema: (window: CGWindowID, had: MacWindow.Placement?)?
     private var cinemaMouse = CGPoint.zero
+    private var cinemaMoved: CFTimeInterval = 0
+    private var cinemaControls = false
     /// A window being dragged by its bar: the offset between the pointer and the window's center
     /// (as angles from the head), its distance, and its scale per meter of distance.
     private var drag: (window: CGWindowID, yaw: Float, pitch: Float, distance: Float, scale: Float)?
@@ -3560,22 +3562,28 @@ if !open, passthroughForVideo {
         if cinema?.window != id {
             if let old = cinema { wm.letGo(old.window, to: old.had) }
             cinema = nil
-            if let id, let head = lastHead, let layer = wm.layer(for: id) {
-                let forward = head.orientation.act(SIMD3<Float>(0, 0, -1))
-                let distance = max(0.5, simd_distance(layer.position, head.position))
-                let place = PageCinema.place(eye: head.position, forward: forward, distance: distance)
+            if let id, let layer = wm.layer(for: id) {
+                // The direction of the last recenter, never where the head looks at the click:
+                // the window jumped to wherever one looked.
+                let forward = simd_quatf(angle: wm.heading, axis: [0, 1, 0]).act(SIMD3<Float>(0, 0, -1))
+                let distance = max(0.5, simd_distance(layer.position, wm.eye))
+                let place = PageCinema.place(eye: wm.eye, forward: forward, distance: distance)
                 cinema = (id, wm.hold(id, position: place.position, orientation: place.orientation))
             }
         }
         guard cinema != nil else { return true }
         let now = CACurrentMediaTime()
-        // The Mac's cursor over a window moves no pointer of Halliday's.
+        // Only the mouse or a controller moved by hand counts. Halliday's pointer also "moves" with
+        // every turn of the head while it lies on a window, so the panels never went away.
         let mouse = NSEvent.mouseLocation
-        if hypot(mouse.x - cinemaMouse.x, mouse.y - cinemaMouse.y) > 2 { lastPointerActivity = now }
+        if hypot(mouse.x - cinemaMouse.x, mouse.y - cinemaMouse.y) > 2 { cinemaMoved = now }
         cinemaMouse = mouse
-        let onThem = pointerDown || quickSettingsOpen || panelBars.values.contains { $0.hovered != nil }
-            || browserBars.values.contains { $0.hovered != nil || $0.isEditing } || dock?.hovered != nil
-        return PageCinema.controlsShown(now: now, lastMove: lastPointerActivity, pointerOnThem: onThem)
+        let lastMove = max(cinemaMoved, now - InputState.shared.sinceMouseMoved, senseActivity)
+        // A panel no longer drawn keeps its hover: only one that was shown counts.
+        let onThem = pointerDown || (cinemaControls && (panelBars.values.contains { $0.hovered != nil }
+            || browserBars.values.contains { $0.hovered != nil } || dock?.hovered != nil || quickSettingsOpen))
+        cinemaControls = PageCinema.controlsShown(now: now, lastMove: lastMove, pointerOnThem: onThem)
+        return cinemaControls
     }
 
     /// Tells `panel` whether it is open, and returns its layer for as long as it is to be drawn

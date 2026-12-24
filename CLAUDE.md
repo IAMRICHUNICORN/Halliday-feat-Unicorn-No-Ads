@@ -861,7 +861,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   Halliday's volume is for the pages' own media too (`app/Resources/page-volume.js`: the
   page's volume times Halliday's, `tools/test-page-volume.sh`); every player's gain comes from
   the slider by one curve (`Loudness.swift`).
-  With "In window" (browser settings, off by default) a page's full screen stays in the
+  With "In window" (browser settings, on at every start) a page's full screen stays in the
   window (`app/Resources/page-fullscreen.js`, `tools/test-page-fullscreen.sh`). Meanwhile the
   window is held straight ahead and the dock and bars show only after a movement
   (`PageCinema.swift`, `tools/test-page-cinema.sh`). A browser window's bar has the volume and a large "Full screen" button.
