@@ -31,9 +31,9 @@ looking around. Esc ends it. Where someone looked is not kept. Pure part: `EyeCa
 
 ## Side comfort
 
-The eyes button goes through off, "at a blink", "soft edges" and "switching". "At a blink" is
-switching made only when it isn't seen: the eyes closed, or eyes or head moving fast; after two
-seconds without either, a slow fade. Soft edges (what the Settings
+The eyes button goes through off, "at a blink", "soft edges" and "switching". "At a blink" changes
+only while the eyes are closed: look aside and nothing happens, blink and it changes; the same
+back. So the wearer chooses the moment. Soft edges (what the Settings
 switch turns on unless "switching" was chosen) needs no eye tracking: the video is 3D up to 45
 degrees to either side of its middle and flat from 65, in between a ramp. Nothing changes with
 time. In the ramp a near thing may show a faint second outline. What follows is "switching".

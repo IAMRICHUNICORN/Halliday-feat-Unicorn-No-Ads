@@ -11,6 +11,7 @@ class Document extends Target {}
 class HTMLVideoElement extends Element {}
 const window = new Target(), document = new Document();
 window.HTMLVideoElement = HTMLVideoElement;
+window.top = window;
 global.Event = class { constructor(type) { this.type = type; } };
 new Function("window", "document", "Element", "Document", "HTMLVideoElement", fs.readFileSync(process.argv[2], "utf8"))(
   window, document, Element, Document, HTMLVideoElement);

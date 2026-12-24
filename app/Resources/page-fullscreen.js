@@ -52,5 +52,13 @@
   for (const name of ["fullscreenElement", "webkitFullscreenElement", "webkitCurrentFullScreenElement"]) get(Document.prototype, name, () => current);
   for (const name of ["fullscreen", "webkitIsFullScreen"]) get(Document.prototype, name, () => current !== null);
   for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled"]) get(Document.prototype, name, () => true);
+  // While this is being tried: whether it runs here, and whether clicks reach the player.
+  if (window === window.top) {
+    console.warn("halliday: page full screen in window is on in this page");
+    let told = 0;
+    window.addEventListener("click", (e) => {
+      if (told++ < 40) console.warn("halliday: click on " + e.target.tagName + " " + String(e.target.className).slice(0, 60));
+    }, true);
+  }
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") leave(); }, true);
 })();

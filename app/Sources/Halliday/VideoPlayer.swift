@@ -87,7 +87,7 @@ final class VideoPlayer {
         let settings = Settings.shared
         if !settings.sideComfort {
             (settings.sideComfortSoft, settings.sideComfortMasked, settings.sideComfort) = (false, true, true)
-            return "at a blink"
+            return "on your blink"
         } else if !settings.sideComfortSoft && settings.sideComfortMasked {
             settings.sideComfortSoft = true
             return "soft edges"
