@@ -1,0 +1,20 @@
+[
+  {"name": "easylist.txt", "url": "https://easylist.to/easylist/easylist.txt"},
+  {"name": "czech-slovak.txt", "url": "https://raw.githubusercontent.com/tomasko126/easylistczechandslovak/master/filters.txt"},
+  {"name": "easyprivacy.txt", "url": "https://easylist.to/easylist/easyprivacy.txt", "privacy": true},
+  {"name": "ubo-privacy.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt", "privacy": true},
+  {"name": "ubo-filters.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt"},
+  {"name": "ubo-filters-2020.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-2020.txt"},
+  {"name": "ubo-filters-2021.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-2021.txt"},
+  {"name": "ubo-filters-2022.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-2022.txt"},
+  {"name": "ubo-filters-2023.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-2023.txt"},
+  {"name": "ubo-filters-2024.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-2024.txt"},
+  {"name": "ubo-filters-2025.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-2025.txt"},
+  {"name": "ubo-filters-2026.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-2026.txt"},
+  {"name": "ubo-filters-general.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters-general.txt"},
+  {"name": "ubo-badware.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/badware.txt"},
+  {"name": "ubo-unbreak.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/unbreak.txt"},
+  {"name": "ubo-quick-fixes.txt", "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt"},
+  {"name": "brave-specific.txt", "url": "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/brave-specific.txt"},
+  {"name": "brave-unbreak.txt", "url": "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-unbreak.txt"}
+]

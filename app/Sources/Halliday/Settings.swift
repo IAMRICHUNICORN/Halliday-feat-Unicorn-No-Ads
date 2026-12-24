@@ -97,6 +97,14 @@ final class Settings {
         didSet { defaults.set(adBlock, forKey: "adBlock"); changed(); adBlockChanged?() }
     }
     var adBlockChanged: (() -> Void)?
+    /// The lists' scriptlets on every site (YouTube's run whenever ads are blocked).
+    var adSiteScripts: Bool {
+        didSet { defaults.set(adSiteScripts, forKey: "adSiteScripts"); changed(); adBlockChanged?() }
+    }
+    /// Windows that pages open by themselves are blocked while ads are.
+    var adBlockPopups: Bool {
+        didSet { defaults.set(adBlockPopups, forKey: "adBlockPopups"); changed() }
+    }
     /// Sites whose own VR button opens Halliday's player (the browser's own settings).
     var ownPlayerSites: [String] {
         didSet { defaults.set(ownPlayerSites, forKey: "ownPlayerSites"); changed() }
@@ -376,6 +384,8 @@ final class Settings {
         sideComfortSoft = defaults.bool(forKey: "sideComfortSoft")
         sideComfortMasked = defaults.object(forKey: "sideComfortMasked") as? Bool ?? true
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
+        adSiteScripts = defaults.object(forKey: "adSiteScripts") as? Bool ?? true
+        adBlockPopups = defaults.object(forKey: "adBlockPopups") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []
         keyboardAuto = defaults.bool(forKey: "keyboardAuto")

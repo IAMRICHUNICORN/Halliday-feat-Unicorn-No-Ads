@@ -950,9 +950,23 @@ private struct AppsPane: View {
 
 private struct BrowserPane: View {
     @ObservedObject var model: CompanionModel
+    @ObservedObject private var lists = AdBlockUpdate.shared
     var body: some View {
-        CompanionCard(title: "Pages") {
+        CompanionCard(title: "Ad blocking") {
             Toggle("Block ads and trackers (reload the page to apply)", isOn: model.setting(\.adBlock))
+            Toggle("Run the lists' scripts on all sites (turn off if a site breaks)", isOn: model.setting(\.adSiteScripts))
+            Toggle("Block pop-up windows and pop-unders", isOn: model.setting(\.adBlockPopups))
+            HStack {
+                Button("Update lists now") { lists.update() }.disabled(lists.busy)
+                Button("My filters…") { lists.editOwnFilters() }
+                Button("Use built-in lists") { lists.useBuiltIn() }.disabled(lists.busy || lists.updatedOn == nil)
+            }
+            Text(lists.updatedOn.map { "Lists updated \($0.formatted(date: .abbreviated, time: .shortened))." }
+                 ?? "Using the lists built into the app.")
+                .font(.callout).foregroundStyle(.secondary)
+            if !lists.status.isEmpty { Text(lists.status).font(.callout).foregroundStyle(.secondary) }
+        }
+        CompanionCard(title: "Pages") {
             Toggle("Pages see an Apple Vision Pro (VR sites offer their VR features)", isOn: model.setting(\.visionIdentity))
             Toggle("Smoother page picture, but it may flash black (browser windows opened from now on)", isOn: model.setting(\.drawPages))
             VStack(alignment: .leading, spacing: 4) {

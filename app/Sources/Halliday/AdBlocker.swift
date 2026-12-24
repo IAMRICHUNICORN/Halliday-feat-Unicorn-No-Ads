@@ -1,7 +1,8 @@
 // Ad blocking in Halliday's browser, made at build time from filter lists (tools/build-adblock.sh):
 // WebKit content rule lists block requests and elements, and on YouTube, whose ads come inside
 // the video's own answers, the lists' scriptlets run before the page's scripts and take the ads
-// out of those answers.
+// out of those answers. Other sites' scriptlets run the same way (sites.js). The lists can be
+// updated (AdBlockUpdate).
 
 import WebKit
 
@@ -17,15 +18,9 @@ final class AdBlocker {
     private var allowedPrivately: Set<String> = []
     private var rules: [String: WKContentRuleList] = [:]
     private var loading = false
-    private lazy var youtube: WKUserScript? = {
-        guard let url = Bundle.main.url(forResource: "youtube", withExtension: "js"),
-              let source = try? String(contentsOf: url, encoding: .utf8) else {
-            log("[adblock] no YouTube scriptlets in this build")
-            return nil
-        }
-        // All frames: embedded videos too. The script checks the frame's host itself.
-        return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false)
-    }()
+    /// The blockers' page scripts and the pop-up hosts, read when first needed.
+    private var pageScripts: [String: WKUserScript]?
+    private var popups: Set<String>?
 
     private init() {
         Settings.shared.adBlockChanged = { [weak self] in MainActor.assumeIsolated { self?.apply() } }
@@ -36,6 +31,43 @@ final class AdBlocker {
         controllers.setObject(controller.userScripts as NSArray, forKey: controller)
         apply()
         load()
+    }
+
+    /// The hosts the lists block as pop-ups.
+    var popupHosts: Set<String> {
+        if let popups { return popups }
+        let read = AdBlockUpdate.file("popups", "json").flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? JSONDecoder().decode([String].self, from: $0) }
+        let made = Set(read ?? [])
+        popups = made
+        return made
+    }
+
+    private func blockerScripts() -> [WKUserScript] {
+        if pageScripts == nil {
+            var made: [String: WKUserScript] = [:]
+            for name in [AdBlockRules.youtubeScript, AdBlockRules.siteScript] {
+                guard let url = AdBlockUpdate.file(name, "js"), let source = try? String(contentsOf: url, encoding: .utf8) else {
+                    log("[adblock] no \(name) scriptlets in this build")
+                    continue
+                }
+                // All frames: embedded players too. The script checks the frame's host itself.
+                made[name] = WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false)
+            }
+            pageScripts = made
+        }
+        var names = [AdBlockRules.youtubeScript]
+        if Settings.shared.adSiteScripts { names.append(AdBlockRules.siteScript) }
+        return names.compactMap { pageScripts?[$0] }
+    }
+
+    /// The lists were updated: the new rules take the old ones' place as they are compiled.
+    func reload() {
+        pageScripts = nil
+        popups = nil
+        loading = false
+        load()
+        apply()
     }
 
     private var allowed: Set<String> { allowedPrivately.union(Settings.shared.adAllowedSites) }
@@ -77,7 +109,7 @@ final class AdBlocker {
         let on = blocks(hosts.object(forKey: controller) as String?)
         let own = controllers.object(forKey: controller) as? [WKUserScript] ?? []
         controller.removeAllUserScripts()
-        for script in AdBlockRules.scripts(own, blocker: youtube, on: on) { controller.addUserScript(script) }
+        for script in AdBlockRules.scripts(own, blockers: blockerScripts(), on: on) { controller.addUserScript(script) }
         controller.removeAllContentRuleLists()
         if on { AdBlockRules.lists.compactMap { rules[$0] }.forEach { controller.add($0) } }
     }
@@ -89,7 +121,7 @@ final class AdBlocker {
     }
 
     private func load(_ name: String) {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+        guard let url = AdBlockUpdate.file(name, "json"),
               let data = try? Data(contentsOf: url), let store = WKContentRuleListStore.default() else {
             log("[adblock] no \(name) rules in this build")
             return

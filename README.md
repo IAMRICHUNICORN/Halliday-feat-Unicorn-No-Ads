@@ -17,6 +17,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 ## Changes in this fork
 
 **Unreleased**
+- Ad blocking: the lists' scripts run on all sites (not only YouTube), pop-up windows are blocked, and the companion can update the lists and take your own filters (not tried in the headset yet)
 - Trackpad gestures in the video player: press with two fingers and slide to tilt, three fingers to zoom, a triple tap to reset; a switch in the companion
 
 **3.1 (2026-12-24)**

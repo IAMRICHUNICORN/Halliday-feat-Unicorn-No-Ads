@@ -83,9 +83,11 @@ Some things you do in Halliday reach other services. Halliday doesn't add anythi
 them. What those services do with what they receive is set by them, as it would be from any app
 on your Mac.
 
-- **Ad blocking** in the browser works from rules inside the app; the app downloads no filter
-  lists. On YouTube, scripts from uBlock Origin's and Brave's lists, built into the app, change
-  the page's own requests and answers to take the ads out; they send nothing anywhere else.
+- **Ad blocking** in the browser works from rules inside the app. The app downloads filter lists
+  only when you press "Update lists now" in the companion: from easylist.to and GitHub, with
+  nothing about you. The result and your own filters stay in Application Support/Halliday/AdBlock.
+  Scripts from uBlock Origin's and Brave's lists, built into the app, change a page's own
+  requests and answers to take the ads out (an update changes which run where, never their code).
   Building Halliday from source downloads EasyList and EasyPrivacy (easylist.to), the Czech and
   Slovak list, and uBlock Origin's and Brave's lists and scripts (GitHub).
 - **Watch in VR** in a `make UNICORN=1` build fetches the page's video through FFmpeg as well as

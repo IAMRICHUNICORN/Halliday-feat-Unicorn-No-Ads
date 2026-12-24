@@ -9,4 +9,5 @@ xcrun swiftc -swift-version 6 -parse-as-library -module-cache-path "$root/build/
     "$root/tools/tests/AdBlockRulesTests.swift" \
     -o "$root/build/tests/adblock-rules-tests"
 "$root/build/tests/adblock-rules-tests"
+node "$root/tools/tests/siteRulesTest.js"
 python3 "$root/tools/tests/test_adblock_wiring.py"

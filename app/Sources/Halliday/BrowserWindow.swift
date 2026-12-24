@@ -114,6 +114,8 @@ final class BrowserWindow: NSObject {
     var onPageLoad: (() -> Void)?
     /// Called when the user asks to watch the page's video in VR.
     var onWatchInVR: ((PageVideo) -> Void)?
+    /// Called when a page's window was not let open.
+    var onBlockedPopup: (() -> Void)?
     /// Optics sent to every page on load (IPD, per-eye FOV, eye size).
     private var xrOptics: (ipd: Float, left: Fov, right: Fov, eyeSize: Int)?
 
@@ -598,6 +600,15 @@ extension BrowserWindow: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         let opener = tab(of: webView)
+        let from = opener?.webView.url?.host
+        if Settings.shared.adBlockPopups, AdBlocker.shared.blocks(from),
+           !AdBlockRules.allowsPopup(from: from, to: navigationAction.request.url?.host,
+                                     linkClicked: navigationAction.navigationType == .linkActivated,
+                                     listed: AdBlocker.shared.popupHosts) {
+            log("[browser] pop-up blocked")
+            onBlockedPopup?()
+            return nil
+        }
         let tab = newTab(private: opener?.isPrivate ?? false, select: true, configuration: configuration)
         log("[browser] pop-up opened as tab \(tabs.count): \(navigationAction.request.url?.host ?? "?")")
         return tab.webView

@@ -245,11 +245,13 @@ A fork of GAV PSVR2 Player for macOS (above, MIT). Ported: the FFmpeg/libav vide
 - Brave's lists (https://github.com/brave/adblock-lists) and scriptlet resources
   (https://github.com/brave/adblock-resources), MPL-2.0.
 
-They become the bundle's `adblock.json`, `adblock-privacy.json` and `youtube.js`. `youtube.js`
-contains uBlock Origin's GPL-3.0 code, so an app carrying it is for the builder's own use unless
+They become the bundle's `adblock.json`, `adblock-privacy.json`, `youtube.js`, `sites.js` and
+`popups.json`; `adblock-update/` in the bundle holds the scriptlets' code and the converter, so
+that the app can make them again from fresh lists. `youtube.js`, `sites.js` and that folder
+contain uBlock Origin's GPL-3.0 code, so an app carrying it is for the builder's own use unless
 it is distributed under terms the GPL allows: a release must either leave it out or meet them,
 and carry every list's attribution and licence. The converter (`tools/adblock-rules`) uses
-Brave's adblock-rust (https://github.com/brave/adblock-rust, MPL-2.0), not part of the app.
+Brave's adblock-rust (https://github.com/brave/adblock-rust, MPL-2.0), and is in the bundle.
 
 ## Libraries compiled into Halliday
 

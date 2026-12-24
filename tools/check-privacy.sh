@@ -12,6 +12,10 @@
 #   StreamMaster.swift   (the whole file) the master playlist of a stream the user opened with
 #                        "Watch in VR", once, from its site, with the page's cookies and headers
 #                        ("Best sound"), nothing kept.
+#   AdBlockUpdate.swift  (the whole file) the filter lists, fetched again when the user presses
+#                        "Update lists now" in the companion: the addresses in
+#                        app/Resources/adblock-update/lists.json (easylist.to and GitHub), no
+#                        cookies, nothing about the user or the Mac.
 #   MusicPanel.swift     URLSession(configuration: .ephemeral)   the cover art Spotify gives for the
 #                        song playing, from Spotify; no cookies or cache kept.
 #   QuestAppWeb.swift    (the whole file) a Quest app's own web interface, open in a tab: its
@@ -43,6 +47,8 @@ allowed() {
         # (every line of it: the one video being watched)
         app/Sources/Halliday/WebSoundLoader.swift:*) return 0 ;;
         app/Sources/Halliday/StreamMaster.swift:*) return 0 ;;
+        # (every line of it: the lists' download the user asks for)
+        app/Sources/Halliday/AdBlockUpdate.swift:*) return 0 ;;
         app/Sources/Halliday/MusicPanel.swift:*'URLSession(configuration: .ephemeral)'*) return 0 ;;
         # (every line of it: its requests, their tasks, and the app's own downloads)
         app/Sources/Halliday/QuestAppWeb.swift:*) return 0 ;;

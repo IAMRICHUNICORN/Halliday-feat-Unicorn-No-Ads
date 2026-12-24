@@ -10,11 +10,14 @@
 # pages, is pinned to a commit.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The converter goes into the app: no home folder in it.
+export RUSTFLAGS="--remap-path-prefix=$HOME=~"
 out="$1"
 folder="$(dirname "$out")"
 dir=reference/filters
 mkdir -p "$dir" "$folder"
-rm -f "$out" "$folder/adblock-privacy.json" "$folder/youtube.js"
+rm -f "$out" "$folder/adblock-privacy.json" "$folder/youtube.js" "$folder/sites.js" "$folder/popups.json"
+rm -rf "$folder/adblock-update"
 
 ublock_commit=2025c1699cb1dbdc317713e44b942db64af60143
 resources_commit=70528df4d81c381d5b8073eabe52f3a9ef64489c
@@ -78,3 +81,15 @@ fi
 node tools/adblock-rules/scriptlets.mjs "$ublock" "$dir/ubo-scriptlets.json"
 # Only uBlock Origin's and Brave's lists: they may use scriptlets that need trust.
 rules --scripts "$folder/youtube.js" "$dir/ubo-scriptlets.json,$resources" "${ublock_lists[@]}"
+
+# The same lists' scriptlets for every other site, and the hosts they block as pop-ups.
+node tools/adblock-rules/sites.mjs "$folder" "$dir/ubo-scriptlets.json,$resources" \
+    "$dir/easylist.txt" "$dir/czech-slovak.txt" "$dir/easyprivacy.txt" "$dir/ubo-privacy.txt" "${ublock_lists[@]}"
+
+# What the app needs to make all of this again from fresh lists (AdBlockUpdate.swift).
+update="$folder/adblock-update"
+mkdir -p "$update"
+cp app/Resources/adblock-update/site-rules.js app/Resources/adblock-update/lists.json "$update/"
+cp "$dir/ubo-scriptlets.json" "$update/"
+cp "$resources" "$update/brave-resources.json"
+cp tools/adblock-rules/target/release/adblock-rules "$update/"
