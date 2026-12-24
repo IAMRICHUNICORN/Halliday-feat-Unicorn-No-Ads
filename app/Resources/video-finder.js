@@ -71,7 +71,45 @@
   for (const type of ["loadedmetadata", "play", "pause", "emptied"]) document.addEventListener(type, schedule, true);
   schedule();
 
+  // Kept longer, so that a player's playlist is still listed when "Download" is pressed.
+  try { performance.setResourceTimingBufferSize(3000); } catch (_) { /* not offered */ }
+
+  // A quality as a player or a link names it: "1080p", "4K", "720".
+  function heightOf(text) {
+    const t = String(text || "");
+    if (/\b4k\b/i.test(t)) return 2160;
+    const m = /(\d{3,4})\s*p(?![a-z])/i.exec(t) || /^\s*(\d{3,4})\s*$/.exec(t);
+    return m ? Number(m[1]) : 0;
+  }
+
+  // For "Download": the main video's addresses, links to video files, playlists asked for.
+  function downloads() {
+    const main = [...videos()].map((v) => {
+      const r = v.getBoundingClientRect();
+      return { v, playing: !v.paused && !v.ended, area: Math.round(r.width * r.height) };
+    }).filter((m) => sourceOf(m.v)).sort((a, b) => (b.playing - a.playing) || (b.area - a.area))[0];
+    const own = [];
+    let blob = false;
+    if (main) {
+      const src = sourceOf(main.v);
+      blob = src.startsWith("blob:");
+      if (!blob) own.push({ url: src, height: main.v.videoHeight || 0 });
+      for (const s of main.v.querySelectorAll("source[src]")) {
+        if (s.src === src) continue;
+        const named = ["res", "data-res", "size", "label", "data-quality", "title"].map((a) => heightOf(s.getAttribute(a)));
+        own.push({ url: s.src, height: Math.max(...named) });
+      }
+    }
+    const links = [...document.querySelectorAll("a[href]")]
+      .filter((a) => /\.(mp4|webm|mov|m4v|mkv)(\?|$)/i.test(a.href)).slice(0, 50)
+      .map((a) => ({ url: a.href, height: heightOf(a.textContent) || heightOf(a.href) }));
+    const requests = performance.getEntriesByType("resource").map((e) => e.name)
+      .filter((n) => /\.m3u8(\?|$)/i.test(n)).slice(0, 20);
+    return { playing: !!main && main.playing, area: main ? main.area : 0, blob, own, links, requests };
+  }
+
   window.__hallidayVideos = {
+    downloads,
     // Pauses this frame's videos (called when the video moves to Halliday's player).
     pause: () => { for (const v of videos()) v.pause(); },
   };

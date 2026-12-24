@@ -101,6 +101,10 @@ final class Settings {
     var adSiteScripts: Bool {
         didSet { defaults.set(adSiteScripts, forKey: "adSiteScripts"); changed(); adBlockChanged?() }
     }
+    /// The browser bar offers "Download" for a page's video.
+    var videoDownloadButton: Bool {
+        didSet { defaults.set(videoDownloadButton, forKey: "videoDownloadButton"); changed() }
+    }
     /// Windows that pages open by themselves are blocked while ads are.
     var adBlockPopups: Bool {
         didSet { defaults.set(adBlockPopups, forKey: "adBlockPopups"); changed() }
@@ -386,6 +390,7 @@ final class Settings {
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adSiteScripts = defaults.object(forKey: "adSiteScripts") as? Bool ?? true
         adBlockPopups = defaults.object(forKey: "adBlockPopups") as? Bool ?? true
+        videoDownloadButton = defaults.object(forKey: "videoDownloadButton") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []
         keyboardAuto = defaults.bool(forKey: "keyboardAuto")

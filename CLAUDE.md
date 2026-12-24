@@ -836,6 +836,13 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   AVPlayer plays its sound and is the clock. HLS: FFmpeg takes the largest quality, AVPlayer
   the smallest, for the sound. The view drawer's quality button changes only the decoder. A file without a sound track, or one FFmpeg can't open, AVFoundation plays it. Page streams (blob:) have no
   address. Test: `tools/test-unicorn-request.sh`.
+- Updates and site scripts (this fork): `app/Resources/adblock-update/site-rules.js` makes the
+  other sites' scriptlets (`sites.js`) and the pop-up hosts from the lists, under node at build
+  time (`tools/adblock-rules/sites.mjs`) and in JavaScriptCore when the companion's "Update lists
+  now" runs `AdBlockUpdate.swift` (lists in `lists.json`, the bundled converter; scriptlet code
+  never downloaded). Pop-ups: `AdBlockRules.allowsPopup`. Download: the browser bar's arrow,
+  `VideoDownload.swift` (the choice, tested), a file through WKDownload, a stream through the
+  Mac's ffmpeg (`StreamDownload.swift`); never YouTube or protected streams.
 - Several browser windows can be open (`AppDelegate.browsers`, at most four; `browser` is the
   current one). Each has its own `BrowserBar` (`browserBars`) and can show `BrowserSettings` beside it.
 - The dock and the keyboard follow the user lazily (`AppDelegate.follow`: their offset from the

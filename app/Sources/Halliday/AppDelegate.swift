@@ -3673,6 +3673,9 @@ if !open, passthroughForVideo {
         b.onBlockedPopup = { [weak self] in
             self?.notify("Pop-up blocked (\"Allow ads\" on the site lets it through)", symbol: "hand.raised")
         }
+        b.onDownload = { [weak self] said in
+            self?.notify(said, symbol: "arrow.down.circle", logged: "download notice")
+        }
         // "Watch in VR": the page's video moves to the native player, with the page's session.
         b.onWatchInVR = { [weak self, weak b] video in
             guard let self, let b else { return }

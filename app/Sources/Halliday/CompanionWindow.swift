@@ -967,6 +967,7 @@ private struct BrowserPane: View {
             if !lists.status.isEmpty { Text(lists.status).font(.callout).foregroundStyle(.secondary) }
         }
         CompanionCard(title: "Pages") {
+            Toggle("Download button for a page's video (to Downloads; streams need ffmpeg)", isOn: model.setting(\.videoDownloadButton))
             Toggle("Pages see an Apple Vision Pro (VR sites offer their VR features)", isOn: model.setting(\.visionIdentity))
             Toggle("Smoother page picture, but it may flash black (browser windows opened from now on)", isOn: model.setting(\.drawPages))
             VStack(alignment: .leading, spacing: 4) {

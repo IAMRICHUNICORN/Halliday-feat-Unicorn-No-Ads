@@ -16,6 +16,9 @@
 #                        "Update lists now" in the companion: the addresses in
 #                        app/Resources/adblock-update/lists.json (easylist.to and GitHub), no
 #                        cookies, nothing about the user or the Mac.
+#   (BrowserWindow.swift's URLRequest also takes "Download" on a page's video: WebKit's own
+#   download of that one file. A stream is saved by the Mac's ffmpeg, StreamDownload.swift, which
+#   fetches that playlist and its parts, only when the user presses Download.)
 #   MusicPanel.swift     URLSession(configuration: .ephemeral)   the cover art Spotify gives for the
 #                        song playing, from Spotify; no cookies or cache kept.
 #   QuestAppWeb.swift    (the whole file) a Quest app's own web interface, open in a tab: its

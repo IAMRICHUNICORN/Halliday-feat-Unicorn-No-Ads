@@ -90,6 +90,9 @@ on your Mac.
   requests and answers to take the ads out (an update changes which run where, never their code).
   Building Halliday from source downloads EasyList and EasyPrivacy (easylist.to), the Czech and
   Slovak list, and uBlock Origin's and Brave's lists and scripts (GitHub).
+- **Download** on a page's video saves it to your Downloads folder, only when you press it: a
+  file through WebKit, a stream through the Mac's ffmpeg, from the video's own address, with that
+  site's cookies, referrer and browser name.
 - **Watch in VR** in a `make UNICORN=1` build fetches the page's video through FFmpeg as well as
   macOS's player, from the same address, with the page's cookies (each to its own domain),
   referrer and browser name. When macOS's player can't read the video from its site, Halliday

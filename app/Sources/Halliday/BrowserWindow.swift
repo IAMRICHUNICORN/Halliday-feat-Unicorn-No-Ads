@@ -37,6 +37,8 @@ final class BrowserTab: NSObject {
     weak var owner: BrowserWindow?
     /// Videos per frame, as last reported by the video finder.
     fileprivate var videosByFrame: [String: [PageVideo]] = [:]
+    /// The frames that reported them, to ask again for "Download".
+    fileprivate var frames: [String: WKFrameInfo] = [:]
     /// True while the page has an immersive WebXR session.
     fileprivate(set) var xrActive = false
     /// Size in pixels of the page's side-by-side image while it is presented.
@@ -116,6 +118,8 @@ final class BrowserWindow: NSObject {
     var onWatchInVR: ((PageVideo) -> Void)?
     /// Called when a page's window was not let open.
     var onBlockedPopup: (() -> Void)?
+    /// Told what to say about a download.
+    var onDownload: ((String) -> Void)?
     /// Optics sent to every page on load (IPD, per-eye FOV, eye size).
     private var xrOptics: (ipd: Float, left: Fov, right: Fov, eyeSize: Int)?
 
@@ -482,6 +486,64 @@ final class BrowserWindow: NSObject {
         onWatchInVR?(video)
     }
 
+    /// The page has a video, a stream (blob:) too.
+    var hasMedia: Bool { active?.videosByFrame.values.contains { !$0.isEmpty } == true }
+
+    /// Saves the page's main video to Downloads at the best quality the page shows; while a
+    /// stream is being saved, stops that.
+    func downloadVideo() {
+        if StreamDownload.shared.running { StreamDownload.shared.cancel(); return }
+        guard let tab = active else { return }
+        Task { @MainActor in
+            var reports: [VideoDownload.Frame] = []
+            var origin: [String: URL] = [:]
+            for (address, frame) in tab.frames {
+                guard let json = await Self.videoReport(tab.webView, in: frame),
+                      let report = try? JSONDecoder().decode(VideoDownload.Frame.self, from: Data(json.utf8)) else { continue }
+                reports.append(report)
+                for one in report.own.map(\.url) + report.links.map(\.url) + report.requests { origin[one] = URL(string: address) }
+            }
+            switch VideoDownload.choose(reports, page: tab.webView.url) {
+            case .refused(let why):
+                onDownload?(why)
+            case .file(let url):
+                // WebKit's own download, with the page's cookies: the delegate puts it in Downloads.
+                var request = URLRequest(url: url)
+                if let page = origin[url.absoluteString] ?? tab.webView.url { request.setValue(page.absoluteString, forHTTPHeaderField: "Referer") }
+                let download = await tab.webView.startDownload(using: request)
+                download.delegate = self
+                onDownload?("Downloading to Downloads…")
+            case .stream(let url):
+                guard let ffmpeg = VideoConversion.ffmpeg else {
+                    onDownload?("This video is a stream: saving it needs ffmpeg (brew install ffmpeg)")
+                    return
+                }
+                let page = origin[url.absoluteString] ?? tab.webView.url
+                let video = PageVideo(src: url, width: 0, height: 0, duration: 0, time: 0, playing: false, area: 0,
+                                      pageTitle: tab.title, frame: page)
+                let context = await requestContext(for: video)
+                var headers = context.headers
+                if let page, let scheme = page.scheme, let host = page.host { headers["Origin"] = "\(scheme)://\(host)" }
+                guard let request = UnicornRequest(url: url, headers: headers, cookies: context.cookies) else { return }
+                StreamDownload.shared.start(ffmpeg: ffmpeg, request: request, name: VideoDownload.fileName(tab.title)) { [weak self] said in
+                    self?.onDownload?(said)
+                    self?.onChange?()
+                }
+                onDownload?("Saving the stream to Downloads…")
+                onChange?()
+            }
+        }
+    }
+
+    private static func videoReport(_ webView: WKWebView, in frame: WKFrameInfo) async -> String? {
+        await withCheckedContinuation { done in
+            webView.evaluateJavaScript("window.__hallidayVideos ? JSON.stringify(window.__hallidayVideos.downloads()) : ''",
+                                       in: frame, in: .page) { result in
+                done.resume(returning: (try? result.get()) as? String)
+            }
+        }
+    }
+
     /// Cookies, Referer and user agent for fetching `video` the way the page does.
     func requestContext(for video: PageVideo) async -> (cookies: [HTTPCookie], headers: [String: String]) {
         guard let v = active?.webView else { return ([], [:]) }
@@ -537,6 +599,7 @@ final class BrowserWindow: NSObject {
         case "videos":
             guard let frame = body["frame"] as? String, let items = body["items"] as? [[String: Any]] else { return }
             let title = (body["title"] as? String) ?? ""
+            tab.frames[frame] = message.frameInfo
             tab.videosByFrame[frame] = items.compactMap { i in
                 guard let s = i["src"] as? String, let src = URL(string: s) else { return nil }
                 return PageVideo(src: src, width: i["width"] as? Int ?? 0, height: i["height"] as? Int ?? 0,
@@ -565,6 +628,7 @@ extension BrowserWindow: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         guard let tab = tab(of: webView) else { return }
         tab.videosByFrame = [:]
+        tab.frames = [:]
         if tab === active { onChange?() }
     }
 
@@ -703,16 +767,18 @@ extension BrowserWindow: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate 
             url = folder.appendingPathComponent(ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)")
             n += 1
         }
-        log("[browser] downloading \(suggestedFilename) → \(url.path)")
+        log("[browser] downloading a .\(ext) file to Downloads")
         completionHandler(url)
     }
 
     func downloadDidFinish(_ download: WKDownload) {
         log("[browser] download finished")
+        onDownload?("Download finished: see Downloads")
     }
 
     func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {
         log("[browser] download failed: \(error.localizedDescription)")
+        onDownload?("Download failed: \(error.localizedDescription)")
     }
 }
 

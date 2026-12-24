@@ -27,10 +27,7 @@ final class AdBlockUpdate: ObservableObject {
     /// When the lists in use were fetched; nil for the build's own.
     @Published private(set) var updatedOn: Date? = AdBlockUpdate.fetched
 
-    nonisolated static var folder: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Halliday/AdBlock", isDirectory: true)
-    }
+    nonisolated static var folder: URL { RuntimePaths.support.appendingPathComponent("AdBlock", isDirectory: true) }
     private nonisolated static var current: URL { folder.appendingPathComponent("current", isDirectory: true) }
     private nonisolated static var ownFilters: URL { folder.appendingPathComponent("my-filters.txt") }
     private nonisolated static var fetched: Date? {

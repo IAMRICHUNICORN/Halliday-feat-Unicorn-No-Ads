@@ -26,6 +26,7 @@ final class BrowserBar: VRPanel {
         var active = 0
         var url = ""
         var canGoBack = false, canGoForward = false, hasVideo = false, bookmarked = false
+        var canDownload = false, downloading = false
         /// The text being typed; nil when not editing.
         var editing: String?
         var field = Field.address
@@ -87,6 +88,8 @@ final class BrowserBar: VRPanel {
         m.canGoBack = browser.active?.webView.canGoBack ?? false
         m.canGoForward = browser.active?.webView.canGoForward ?? false
         m.hasVideo = browser.bestVideo != nil
+        m.downloading = StreamDownload.shared.running
+        m.canDownload = m.downloading || (Settings.shared.videoDownloadButton && browser.hasMedia)
         m.bookmarked = browser.isBookmarked
         model = m
     }
@@ -213,6 +216,7 @@ final class BrowserBar: VRPanel {
             case "forward": browser.goForward()
             case "reload": browser.reloadPage()
             case "watch": browser.watchInVR()
+            case "download": browser.downloadVideo()
             case "bookmark": browser.toggleBookmark()
             case "newwindow": onNewWindow?()
             case "settings": onSettings?()
@@ -308,6 +312,12 @@ final class BrowserBar: VRPanel {
         iconButton(ctx, "bookmark", model.bookmarked ? "star.fill" : "star", CGRect(x: end - button, y: y + 2, width: button, height: button),
                    enabled: canBookmark, tint: model.bookmarked ? NightGlass.accent : nil)
         end -= button + 8
+        if model.canDownload {
+            iconButton(ctx, "download", model.downloading ? "xmark.circle" : "arrow.down.circle",
+                       CGRect(x: end - button, y: y + 2, width: button, height: button),
+                       tint: model.downloading ? NightGlass.accent : nil)
+            end -= button + 8
+        }
         if model.hasVideo {
             let label = "Watch in VR"
             let w = NightGlass.textSize(label, style: .label, weight: .semibold).width + 54
