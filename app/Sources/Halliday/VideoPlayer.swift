@@ -634,7 +634,15 @@ final class VideoPlayer {
 #if UNICORN
         // AVPlayer is only the sound of a playlist: let it fetch the smallest quality.
         soundFromStream = playlist != nil
-        if soundFromStream { logStreamQuality(item) }
+        if soundFromStream {
+            // Without the one-quality list (Best sound off, or it couldn't be made) AVPlayer is
+            // held to the lowest: with no limit it fetched the 4K picture a second time.
+            if master == nil {
+                item.preferredPeakBitRate = 1
+                item.preferredMaximumResolution = CGSize(width: 426, height: 240)
+            }
+            logStreamQuality(item)
+        }
 #endif
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: [

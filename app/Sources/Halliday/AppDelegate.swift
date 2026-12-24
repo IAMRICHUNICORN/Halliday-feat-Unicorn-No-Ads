@@ -153,6 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     private var homeWasShown = false
     private var eyeCalibration: EyeCalibrationScreen?
     private let sideComfort = SideComfortDriver()
+    private var firstWear = FirstWear()
     /// Each browser window's tabs, toolbar and address bar, above its page (by window number).
     private var browserBars: [Int: BrowserBar] = [:]
     /// The bar being typed in, else the current browser's.
@@ -555,6 +556,8 @@ if !open, passthroughForVideo {
                         renderer.fadeScene()
             if open { self.photos?.close() }
             windowManager?.windowsHidden = open || self.photos?.isOpen == true
+            // A page's own sound and video don't play on behind the player.
+            if open { for tab in self.browsers.flatMap(\.tabs) { tab.webView.pauseAllMediaPlayback(completionHandler: nil) } }
             if open, notice?.kind == .progress { noticeUntil = 0 } // "Preparing…" is over
             if open {
                 picker?.close()
@@ -5080,6 +5083,10 @@ if !open, passthroughForVideo {
         continueResize()
         updateResizeHandle(head: head)
         updateEyeCalibration(head: head)
+        if firstWear.tick(now: CACurrentMediaTime(), worn: usb?.headset.status?.worn ?? false) {
+            log("[display] first put on: the interface is brought in front")
+            recenterUI()
+        }
         if eyeCalibration == nil { sideComfort.update(renderer: renderer, headset: view.source.name == "headset" ? usb?.headset : nil, head: head) }
         updateBrowserBar()
         // Only the frontmost panel under the pointer hovers; a held control keeps the pointer.
