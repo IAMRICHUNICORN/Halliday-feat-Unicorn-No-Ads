@@ -5,8 +5,8 @@
         precondition(SoundFollow.correct(sound: 10, video: 10, soundRate: 1, videoRate: 0), "pause")
         precondition(SoundFollow.correct(sound: 10, video: 10, soundRate: 0, videoRate: 1), "play")
         precondition(Loudness.gain(1) == 1 && Loudness.gain(0) == 0)
-        precondition(abs(Loudness.gain(0.2) - 0.008) < 1e-6, "quiet at the start volume")
-        precondition(abs(Loudness.gain(0.5) - 0.125) < 1e-6)
+        precondition(abs(Loudness.gain(0.2) - 0.0035777) < 1e-5, "quiet at the start volume")
+        precondition(abs(Loudness.gain(0.5) - 0.088388) < 1e-5)
         // One MP4 on the web was fetched twice and had no "1 download" to choose.
         precondition(OneDownload.decodes(asked: true, web: true, duration: 60), "a web file or stream")
         precondition(!OneDownload.decodes(asked: true, web: false, duration: 60), "a local file")

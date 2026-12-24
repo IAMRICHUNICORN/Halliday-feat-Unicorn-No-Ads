@@ -2999,7 +2999,8 @@ if !open, passthroughForVideo {
         let gain = Loudness.gain(level)
         video?.volume = gain
         QuestApps.setVolume(gain)
-        BrowserWindow.mediaGain = gain
+        // The browser's volume is its own, plain: at full a page sounds as it does by itself.
+        BrowserWindow.mediaGain = Settings.shared.browserVolume
         for browser in browsers { browser.applyMediaGain() }
         Sounds.volume = Settings.shared.soundVolume * level
         updateGameAudio()
@@ -3152,8 +3153,8 @@ if !open, passthroughForVideo {
             wm.anchor(center: SIMD3(wm.center.x, eyes - WindowManager.arcDrop * s.panelDistance, wm.center.z), yaw: wm.heading,
                       radius: s.panelDistance, carry: false)
         }
-        // Seated: no walking in the simulator; the head goes back to its place.
-        if s.mode == .seated { anchorNeeded = true }
+        // Nothing here moves a window but the panel distance above and a change of mode below:
+        // a menu's choice or a volume step brought them in front of wherever the head looked.
         // A change of mode brings the interface to where the user is now (after walking around in
         // room-scale, the dock and the windows would otherwise stay where they were left).
         if s.mode != lastMode {
@@ -3457,7 +3458,7 @@ if !open, passthroughForVideo {
                     panelBars[id] = b
                     return b
                 }()
-                panel.volume = Settings.shared.volume
+                panel.volume = Settings.shared.browserVolume
                 panel.pageFullscreen = Settings.shared.pageFullscreenInWindow
                     ? browsers.first { CGWindowID($0.window.windowNumber) == id }?.pageFullscreen : nil
                 panel.attach(below: w.layer, distance: wm.nominalDistance(of: id), gap: 10)

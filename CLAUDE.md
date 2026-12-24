@@ -858,9 +858,9 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   picture's own download, a stream's segments or one web file (`OneDownload`; `uvr_sound_*`, `StreamAudio.swift`), AVPlayer keeps time on a silent
   file (`SilentClock`) and the sound follows it (`SoundFollow.swift`,
   `tools/test-stream-audio.sh`); no subtitles from the stream in this mode.
-  Halliday's volume is for the pages' own media too (`app/Resources/page-volume.js`: the
-  page's volume times Halliday's, `tools/test-page-volume.sh`); every player's gain comes from
-  the slider by one curve (`Loudness.swift`).
+  The browser has a volume of its own for the pages' media (`app/Resources/page-volume.js`: the
+  page's volume times the browser's, plain, full at every start, `tools/test-page-volume.sh`);
+  videos, Quest apps and game audio follow Halliday's, by one curve (`Loudness.swift`).
   With "In window" (browser settings, on at every start) a page's full screen stays in the
   window (`app/Resources/page-fullscreen.js`, `tools/test-page-fullscreen.sh`). Meanwhile the
   window is held straight ahead and the dock and bars show only after a movement

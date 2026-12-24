@@ -28,7 +28,7 @@ final class PanelBar: VRPanel {
     private static let margin: CGFloat = 8
     private static let tooltipRoom: CGFloat = 44
     private var buttonsWidth: CGFloat { canSendBack ? 2 * Self.button + Self.gap : Self.button }
-    /// A browser window's bar has Halliday's volume at the right.
+    /// A browser window's bar has the browser's volume at the right.
     private static let volumeWidth: CGFloat = 300
     private let hasVolume: Bool
     private var side: CGFloat { hasVolume ? Self.volumeWidth : buttonsWidth }
@@ -57,8 +57,8 @@ final class PanelBar: VRPanel {
     func slideVolume(to point: CGPoint? = nil) {
         guard volumeTrack.width > 0, let p = point ?? lastPoint else { return }
         let t = Float(max(0, min(1, (p.x - volumeTrack.minX) / volumeTrack.width)))
-        Settings.shared.volume = (t * 50).rounded() / 50
-        volume = Settings.shared.volume
+        Settings.shared.browserVolume = (t * 50).rounded() / 50
+        volume = Settings.shared.browserVolume
     }
 
     override func draw(in ctx: CGContext) {
@@ -98,7 +98,7 @@ final class PanelBar: VRPanel {
             let back = CGRect(x: left, y: y + 2, width: Self.volumeWidth, height: Self.button - 4)
             NightGlass.fill(ctx, back, radius: back.height / 2, color: NightGlass.solidGlass)
             let percent = volume < 0.01 ? "Off" : "\(Int((volume * 100).rounded()))%"
-            NightGlass.drawText("Vol", at: CGPoint(x: left + 14, y: y + Self.button / 2 - NightGlass.textSize("Vol", style: .label).height / 2),
+            NightGlass.drawText("Web", at: CGPoint(x: left + 14, y: y + Self.button / 2 - NightGlass.textSize("Web", style: .label).height / 2),
                                 style: .label, color: NightGlass.secondary)
             volumeTrack = slider(ctx, "volume", row: CGRect(x: left + 46, y: y, width: Self.volumeWidth - 108, height: Self.button),
                                  fraction: CGFloat(volume))

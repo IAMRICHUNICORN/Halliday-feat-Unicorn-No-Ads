@@ -153,6 +153,10 @@ final class Settings {
     var volume: Float {
         didSet { defaults.set(volume, forKey: "volume"); changed() }
     }
+    /// The browser pages' volume, apart from `volume`: full at every start, the pages' own level.
+    var browserVolume: Float = 1 {
+        didSet { changed() }
+    }
 
     /// Relay other apps' system audio into the headset while a VR game is active.
     /// The system's default output and microphone are never changed.
@@ -344,6 +348,7 @@ final class Settings {
         reduceMotion = defaults.bool(forKey: "reduceMotion")
         brightness = min(max(defaults.object(forKey: "brightness") as? Float ?? 1, Self.brightnessRange.lowerBound), 1)
         volume = 0.2  // every start, whatever it was left at
+        browserVolume = 1
         gameSystemAudio = defaults.object(forKey: "gameSystemAudio") as? Bool ?? true
         gamePerformanceHUD = defaults.object(forKey: "gamePerformanceHUD") as? Bool ?? false
         let savedRefresh = defaults.integer(forKey: "headsetRefreshHz")

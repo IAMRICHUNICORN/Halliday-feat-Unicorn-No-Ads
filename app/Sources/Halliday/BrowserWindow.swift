@@ -145,7 +145,7 @@ final class BrowserWindow: NSObject {
     static let pageFullscreenScript = resourceScript("page-fullscreen")
     static let pageVolumeScript = resourceScript("page-volume")
     /// Halliday's volume for the pages' own videos and sounds (Loudness.swift).
-    static var mediaGain = Loudness.gain(0.2)
+    static var mediaGain: Float = 1
 
     /// The open pages take a changed volume.
     func applyMediaGain() {
