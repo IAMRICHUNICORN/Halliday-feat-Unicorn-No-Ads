@@ -3725,8 +3725,6 @@ if !open, passthroughForVideo {
         }
     }
 
-    /// Returns true if the click went into a VR window (false: empty space, or it only locked the mouse).
-    @discardableResult
     /// The video the trackpad's gestures act on: one that plays, with Halliday the active app.
     private var trackpadVideo: VideoPlayer? {
         guard Settings.shared.trackpadGestures, NSApp.isActive, photos?.isOpen != true, let video, video.isOpen else { return nil }
@@ -3745,6 +3743,8 @@ if !open, passthroughForVideo {
         }
     }
 
+    /// Returns true if the click went into a VR window (false: empty space, or it only locked the mouse).
+    @discardableResult
     func clickedInView(rightButton: Bool, at spot: CGPoint? = nil,
                        source: ControllerPointerPolicy.ClickSource = .desktopMouse) -> Bool {
         if source == .desktopMouse { checkViewClicks += 1 }
