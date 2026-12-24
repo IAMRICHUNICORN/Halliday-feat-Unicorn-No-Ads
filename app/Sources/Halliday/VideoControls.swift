@@ -99,7 +99,7 @@ final class VideoControls: VRPanel {
     static let below: Float = 20
 
     private static let margin: CGFloat = 24
-    static let width: CGFloat = 980
+    static let width: CGFloat = 1060
     private static let height: CGFloat = 92
     private var glassRect: CGRect { CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height) }
 
@@ -315,7 +315,7 @@ final class VideoViewPanel: VRPanel {
                       depth: video.format.stereo != 0 && video.format.projection != 3 ? video.depth : nil,
                       backdrop: video.format.projection == 3 ? nil : video.backdrop,
                       projection: VideoPlayer.projectionName(video.format.projection),
-                      stereo: ["2D", "3D side by side", "3D top/bottom"][Int(max(0, min(2, video.format.stereo)))],
+                      stereo: ["2D", "3D SBS", "3D TB"][Int(max(0, min(2, video.format.stereo)))],
                       subtitles: video.hasSubtitles ? video.subtitleName : nil, audio: video.audioTrackCount > 1 ? video.audioTrackName : nil,
                       quality: video.qualities.count > 1 ? "\(video.quality)p" : nil,
                       qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
@@ -345,22 +345,22 @@ final class VideoViewPanel: VRPanel {
             return
         }
         // Zoom: smaller, how much, larger.
-        iconButton(ctx, "zoomOut", "minus.magnifyingglass", CGRect(x: x, y: y, width: 44, height: 44), symbolSize: 15)
+        iconButton(ctx, "zoomOut", "minus.magnifyingglass", CGRect(x: x, y: y, width: 38, height: 44), symbolSize: 15)
         let zoom = "\(model.zoom)%"
         let zoomSize = NightGlass.textSize(zoom, style: .label, tabular: true)
-        NightGlass.drawText(zoom, at: CGPoint(x: x + 44 + (50 - zoomSize.width) / 2, y: y + 22 - zoomSize.height / 2), style: .label,
+        NightGlass.drawText(zoom, at: CGPoint(x: x + 38 + (44 - zoomSize.width) / 2, y: y + 22 - zoomSize.height / 2), style: .label,
                             color: model.zoom == 100 ? NightGlass.secondary : NightGlass.text, tabular: true)
-        iconButton(ctx, "zoomIn", "plus.magnifyingglass", CGRect(x: x + 94, y: y, width: 44, height: 44), symbolSize: 15)
-        x += 150
+        iconButton(ctx, "zoomIn", "plus.magnifyingglass", CGRect(x: x + 82, y: y, width: 38, height: 44), symbolSize: 15)
+        x += 128
         // Depth of a 3D video: nearer, how much, farther.
         if let depth = model.depth {
-            iconButton(ctx, "depthLess", "minus", CGRect(x: x, y: y, width: 44, height: 44), symbolSize: 14)
+            iconButton(ctx, "depthLess", "minus", CGRect(x: x, y: y, width: 38, height: 44), symbolSize: 14)
             let text = VideoDepth.label(depth)
             let size = NightGlass.textSize(text, style: .label, tabular: true)
-            NightGlass.drawText(text, at: CGPoint(x: x + 44 + (84 - size.width) / 2, y: y + 22 - size.height / 2), style: .label,
+            NightGlass.drawText(text, at: CGPoint(x: x + 38 + (80 - size.width) / 2, y: y + 22 - size.height / 2), style: .label,
                                 color: depth == 0 ? NightGlass.secondary : NightGlass.text, tabular: true)
-            iconButton(ctx, "depthMore", "plus", CGRect(x: x + 128, y: y, width: 44, height: 44), symbolSize: 14)
-            x += 184
+            iconButton(ctx, "depthMore", "plus", CGRect(x: x + 118, y: y, width: 38, height: 44), symbolSize: 14)
+            x += 164
         }
         // The format the file is taken to be (each click the next one).
         for (id, label) in [("projection", model.projection), ("stereo", model.stereo)] {
