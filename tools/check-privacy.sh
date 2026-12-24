@@ -9,6 +9,9 @@
 #   WebSoundLoader.swift (the whole file) the video the user opened with "Watch in VR", when the
 #                        Mac's player can't read it from its site: the same address, the page's
 #                        cookies and headers, only while it plays, nothing kept.
+#   StreamMaster.swift   (the whole file) the master playlist of a stream the user opened with
+#                        "Watch in VR", once, from its site, with the page's cookies and headers
+#                        ("Best sound"), nothing kept.
 #   MusicPanel.swift     URLSession(configuration: .ephemeral)   the cover art Spotify gives for the
 #                        song playing, from Spotify; no cookies or cache kept.
 #   QuestAppWeb.swift    (the whole file) a Quest app's own web interface, open in a tab: its
@@ -39,6 +42,7 @@ allowed() {
         app/Sources/Halliday/BrowserWindow.swift:*'URLRequest(url:'*) return 0 ;;
         # (every line of it: the one video being watched)
         app/Sources/Halliday/WebSoundLoader.swift:*) return 0 ;;
+        app/Sources/Halliday/StreamMaster.swift:*) return 0 ;;
         app/Sources/Halliday/MusicPanel.swift:*'URLSession(configuration: .ephemeral)'*) return 0 ;;
         # (every line of it: its requests, their tasks, and the app's own downloads)
         app/Sources/Halliday/QuestAppWeb.swift:*) return 0 ;;

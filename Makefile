@@ -73,7 +73,7 @@ ifeq ($(UNICORN),1)
 FFMPEG_PREFIX := $(shell brew --prefix ffmpeg)
 UNICORN_OBJ   := $(BUILD)/unicorn_decode.o
 UNICORN_FLAGS := -D UNICORN -I app/Sources/CUnicornDecode -L $(FFMPEG_PREFIX)/lib -lavformat -lavcodec -lavutil -lswscale $(UNICORN_OBJ)
-$(UNICORN_OBJ): app/Sources/CUnicornDecode/unicorn_decode.c app/Sources/CUnicornDecode/unicorn_decode.h app/Sources/CUnicornDecode/sound_probe.h
+$(UNICORN_OBJ): app/Sources/CUnicornDecode/unicorn_decode.c app/Sources/CUnicornDecode/unicorn_decode.h
 	@mkdir -p $(BUILD)
 	clang -O3 -Wall -target $(TARGET) -I$(FFMPEG_PREFIX)/include -c $< -o $@
 endif

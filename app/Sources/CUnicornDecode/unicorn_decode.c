@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
-#include "sound_probe.h"
 
 struct UVRDecoder {
     AVFormatContext *fmt;
@@ -196,8 +195,6 @@ UVRDecoder *uvr_open_web(
         /* FFmpeg sends each only to its own domain, after redirects too. */
         if (cookies && *cookies)
             av_dict_set(&options, "cookies", cookies, 0);
-        if (strstr(path, ".m3u8"))
-            probe_sound_once(path, options);
         if (strstr(path, ".m3u8") &&
             largest_variant(path, options, max_height, variant, sizeof(variant),
                             d->heights, &d->nheights))

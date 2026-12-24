@@ -99,6 +99,8 @@ on your Mac.
 - **VR web pages** (WebXR) receive your head's position and rotation, your pointer and the
   headset's field of view while you are in their VR mode. They need these to draw the scene. The
   page alone receives them, as in any browser with WebXR.
+- With "Best sound", a stream opened with **Watch in VR** has its list of qualities fetched once
+  by Halliday from that site (the page's cookies and headers), nothing kept.
 - **Watch in VR** plays a page's video in Halliday's player, fetched from that site with that
   site's own cookies, as the page itself would.
 - **Music** gets the song's cover art from the address Spotify gives for it, with no cookies and

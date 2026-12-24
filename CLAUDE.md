@@ -852,8 +852,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   overlay of the page, and stamped with the pose id along the top edge, 12 squares in from the left
   (`STAMP_OFFSET` in the bridge = `AppDelegate.stampOffset`): the page fills the window up to its
   rounded top corners, which clip anything in the corner.
-  A stream's sound is AVPlayer's, from a quality up to 720p with "Best sound"
-  (`StreamSound.swift`, `tools/test-stream-sound.sh`), else the lowest.
+  A stream's sound is AVPlayer's; with "Best sound" it gets a master playlist of one
+  quality, up to 720p (`StreamSound.swift`, `StreamMaster.swift`, `tools/test-stream-sound.sh`).
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and
   `XRMediaBinding` video layers are composited by `GLCompositor` (or, for WebGPU, shown from the
   bridge's own canvas) and stamped like a base layer. The stamp's squares sit at exact multiples of
@@ -1117,8 +1117,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   beside the file: `SubtitleCue`; drawn by `SubtitlePanel`; C or the bar's button cycles), audio
   tracks, HDR tracks tone-mapped in `yuv_fs` (`YUVParams.range.w`), MKV repacked through ffmpeg when
   it is installed (`VideoPlayer.repack`, into Caches/Halliday/Repacked; its sound, and a converted
-  video's, as lossless ALAC; `CUnicornDecode/sound_probe.h` is a temporary measurement of a
-  stream's sound per quality, once a launch, to be removed once read). A video whose picture
+  video's, as lossless ALAC). A video whose picture
   macOS refuses (Finder shows no picture, AVPlayer plays the sound alone; its video track's
   `isPlayable` is false): HEVC labelled `hev1` (the same picture as `hvc1`, which alone macOS
   accepts; VLC takes both) whose `hvcC` holds its parameter sets is played as it is, through a

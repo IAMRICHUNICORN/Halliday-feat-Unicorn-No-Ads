@@ -166,7 +166,7 @@ final class VideoControls: VRPanel {
             onInfo?("Side comfort: \(video.cycleSideComfort())")
         case "bestsound":
             video.toggleBestSound()
-            onInfo?("Best sound: \(Settings.shared.bestStreamSound ? "on" : "off")")
+            onInfo?("Best sound \(Settings.shared.bestStreamSound ? "on" : "off"): open the video again")
         case "sharp":
             video.toggleSharp()
             onInfo?("Sharp: \(Settings.shared.sharpVideo ? "on" : "off")")

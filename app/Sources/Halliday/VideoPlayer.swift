@@ -23,6 +23,7 @@ final class VideoPlayer {
     private var unicornRequest: UnicornRequest?
     /// Fetches the sound of a web video AVFoundation can't read itself (WebSoundLoader.swift).
     private var soundLoader: WebSoundLoader?
+    private var streamMaster: StreamMaster?
     private var switchingQuality = false
 #endif
     private var target: MTLTexture?
@@ -59,24 +60,18 @@ final class VideoPlayer {
     /// A stream's picture is FFmpeg's and its sound AVPlayer's: "Best sound" acts on it.
     private(set) var soundFromStream = false
 
-    /// "Best sound" on or off, kept for the next video. It acts on what isn't buffered yet.
+    /// "Best sound" on or off, from the next time a stream is opened (StreamSound.swift).
     func toggleBestSound() {
         Settings.shared.bestStreamSound.toggle()
-        if soundFromStream, let item { applyStreamSound(item) }
     }
 
-    private func applyStreamSound(_ item: AVPlayerItem) {
-        let best = Settings.shared.bestStreamSound
-        let limits = StreamSound.limits(best: best)
-        item.preferredPeakBitRate = limits.peakBitRate
-        item.preferredMaximumResolution = CGSize(width: limits.width, height: limits.height)
-        log("[sound] best sound \(best ? "on" : "off")")
-        // What AVPlayer then took, once it has had time to switch.
+    /// What AVPlayer then plays, once it has settled.
+    private func logStreamQuality(_ item: AVPlayerItem) {
         Task { @MainActor [weak item] in
-            for seconds in [15, 45] {
-                try? await Task.sleep(for: .seconds(seconds == 15 ? 15 : 30))
+            for wait in [15, 30] {
+                try? await Task.sleep(for: .seconds(wait))
                 guard let event = item?.accessLog()?.events.last else { return }
-                log("[sound] after \(seconds) s AVPlayer plays a \(Int(event.indicatedBitrate / 1000)) kbit/s quality")
+                log("[sound] AVPlayer plays a \(Int(event.indicatedBitrate / 1000)) kbit/s quality")
             }
         }
     }
@@ -472,6 +467,7 @@ final class VideoPlayer {
         var backend: UnicornVideo?
         var loader: WebSoundLoader?
         var playlist: CGSize?
+        var master: StreamMaster?
         // Stopped unless this open hands it to the player.
         defer { if let backend, backend !== unicorn { backend.stop() } }
         defer { if let loader, loader !== soundLoader { loader.stop() } }
@@ -485,7 +481,13 @@ final class VideoPlayer {
             // would fetch it without the cookies and headers. Its picture is switched off below.
             if candidate.isPlaylist {
                 // AVFoundation lists no tracks for HLS, so none can be asked for.
-                clock = AVURLAsset(url: url, options: options)
+                var narrowed: (AVURLAsset, StreamMaster)?
+                if Settings.shared.bestStreamSound {
+                    narrowed = await StreamMaster.asset(url: url, headers: headers, cookies: cookies)
+                    log(narrowed == nil ? "[sound] the stream's own qualities" : "[sound] best sound: one quality, up to 720p")
+                }
+                clock = narrowed?.0 ?? AVURLAsset(url: url, options: options)
+                master = narrowed?.1
                 playlist = candidate.size
             } else if web {
                 let source = AVURLAsset(url: url, options: options)
@@ -628,7 +630,7 @@ final class VideoPlayer {
 #if UNICORN
         // AVPlayer is only the sound of a playlist: let it fetch the smallest quality.
         soundFromStream = playlist != nil
-        if soundFromStream { applyStreamSound(item) }
+        if soundFromStream { logStreamQuality(item) }
 #endif
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: [
@@ -686,6 +688,7 @@ final class VideoPlayer {
 #if UNICORN
         unicorn = backend
         soundLoader = loader
+        streamMaster = master
         unicornRequest = backend == nil ? nil : UnicornRequest(url: url, headers: headers, cookies: cookies)
         qualities = backend?.qualities ?? []
         quality = backend.map { Int($0.size.height) } ?? 0
@@ -722,6 +725,7 @@ final class VideoPlayer {
         unicornRequest = nil
         soundLoader?.stop()
         soundLoader = nil
+        streamMaster = nil
 #endif
         qualities = []
         quality = 0
