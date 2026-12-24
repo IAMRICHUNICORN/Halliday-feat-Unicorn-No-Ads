@@ -5222,11 +5222,11 @@ if !open, passthroughForVideo {
         // Nor the pointer's ring: over a video each eye saw it on its own, as two white dots.
         if video?.isOpen == true, !chromeShown, !gameActive { renderer.cursorDirection = nil }
         // The mouse's pointer is drawn only while it moves (a press counts).
-        let mouse = NSEvent.mouseLocation, moment = CACurrentMediaTime()
-        if pointerDown || drag != nil || resizing != nil || hypot(mouse.x - pointerRestMouse.x, mouse.y - pointerRestMouse.y) > 2 {
+        let cursorNow = NSEvent.mouseLocation, moment = CACurrentMediaTime()
+        if pointerDown || drag != nil || resizing != nil || hypot(cursorNow.x - pointerRestMouse.x, cursorNow.y - pointerRestMouse.y) > 2 {
             pointerRestMoved = moment
         }
-        pointerRestMouse = mouse
+        pointerRestMouse = cursorNow
         let resting = !gameActive && !senseHasPointer && eyeCalibration == nil
             && !PageCinema.controlsShown(now: moment, lastMove: max(pointerRestMoved, moment - InputState.shared.sinceMouseMoved),
                                          pointerOnThem: false)
