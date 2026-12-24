@@ -59,10 +59,16 @@
       (el.isConnected ? el : document).dispatchEvent(new Event(name, { bubbles: true }));
     window.dispatchEvent(new Event("resize"));
   }, 0);
+  // Halliday is told: the window comes in front and what is around it goes away.
+  const say = (on) => {
+    if (window !== window.top) return;
+    try { window.webkit.messageHandlers.halliday.postMessage({ type: "fullscreen", on }); } catch {}
+  };
   const leave = () => {
     const el = current;
     if (!el) return Promise.resolve();
     current = null;
+    say(false);
     console.warn("halliday: page full screen off");
     if (before) restore(el, before);
     if (cover) {
@@ -84,6 +90,7 @@
     }
     leave();
     current = this;
+    say(true);
     console.warn("halliday: page full screen on " + this.tagName);
     if (isPage(this)) {
       before = null;
@@ -111,6 +118,7 @@
   for (const name of ["fullscreenEnabled", "webkitFullscreenEnabled"]) get(Document.prototype, name, () => true);
   // While this is being tried: whether it runs here, and whether clicks reach the player.
   if (window === window.top) {
+    say(false); // a page just loaded is not full screen
     console.warn("halliday: page full screen in window is on in this page");
     let told = 0;
     window.addEventListener("click", (e) => {

@@ -32,6 +32,8 @@ struct PageVideo {
 final class BrowserTab: NSObject {
     let webView: WKWebView
     let isPrivate: Bool
+    /// The page is full screen in its window ("In window"), as its script says.
+    var pageFullscreen = false
     weak var owner: BrowserWindow?
     /// Videos per frame, as last reported by the video finder.
     fileprivate var videosByFrame: [String: [PageVideo]] = [:]
@@ -420,6 +422,7 @@ final class BrowserWindow: NSObject {
 
     var webView: WKWebView? { active?.webView }
     var xrActive: Bool { active?.xrActive ?? false }
+    var pageFullscreen: Bool { active?.pageFullscreen ?? false }
     var presentedPixels: CGSize? { active?.presentedPixels }
     var bestVideo: PageVideo? { active?.bestVideo }
     var playsVideo: Bool { active?.playsVideo == true }
@@ -535,6 +538,9 @@ final class BrowserWindow: NSObject {
                                  pageTitle: title, frame: URL(string: frame))
             }
             if tab === active { onChange?() }
+        case "fullscreen":
+            guard message.frameInfo.isMainFrame, let on = body["on"] as? Bool else { return }
+            tab.pageFullscreen = on
         case "console":
             let text = (body["text"] as? String ?? "").prefix(600)
             log("[browser] console.\(body["level"] as? String ?? "log"): \(text)")

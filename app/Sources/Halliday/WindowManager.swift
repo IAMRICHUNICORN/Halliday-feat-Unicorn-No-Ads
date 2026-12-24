@@ -1267,6 +1267,22 @@ final class WindowManager {
         if moved { w.layer.settle(was: was, drawn: drawn, pivot: viewer) }
     }
 
+    /// Holds window `windowID` at a place for a while (a page's full screen), its size kept.
+    /// Returns the place it had, for `letGo`; nothing is remembered between runs.
+    func hold(_ windowID: CGWindowID, position: SIMD3<Float>, orientation: simd_quatf) -> MacWindow.Placement? {
+        guard let w = windows.first(where: { $0.windowID == windowID }) else { return nil }
+        let had = w.placement
+        w.placement = MacWindow.Placement(position: position, orientation: orientation, scale: had?.scale ?? w.layoutScale)
+        arrange()
+        return had
+    }
+
+    func letGo(_ windowID: CGWindowID, to had: MacWindow.Placement?) {
+        guard let w = windows.first(where: { $0.windowID == windowID }) else { return }
+        w.placement = had
+        arrange()
+    }
+
     /// Puts window `windowID` where the user dragged it.
     func place(_ windowID: CGWindowID, position: SIMD3<Float>, orientation: simd_quatf, scale: Float) {
         guard let w = windows.first(where: { $0.windowID == windowID }) else { return }

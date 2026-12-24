@@ -28,15 +28,33 @@ final class PanelBar: VRPanel {
     private static let margin: CGFloat = 8
     private static let tooltipRoom: CGFloat = 44
     private var buttonsWidth: CGFloat { canSendBack ? 2 * Self.button + Self.gap : Self.button }
+    /// A browser window's bar has Halliday's volume at the right.
+    private static let volumeWidth: CGFloat = 300
+    private let hasVolume: Bool
+    private var side: CGFloat { hasVolume ? Self.volumeWidth : buttonsWidth }
+    private var volumeTrack = CGRect.zero
+    var volume: Float = 0 {
+        didSet { if volume != oldValue, hasVolume { setNeedsDisplay() } }
+    }
 
-    init(renderer: Renderer, canSendBack: Bool) {
+    init(renderer: Renderer, canSendBack: Bool, hasVolume: Bool = false) {
         self.canSendBack = canSendBack
-        let buttons = canSendBack ? 2 * Self.button + Self.gap : Self.button
+        self.hasVolume = hasVolume
+        let buttons = hasVolume ? Self.volumeWidth : canSendBack ? 2 * Self.button + Self.gap : Self.button
         // Balanced on both sides of the handle, so the handle is centered under the window.
         let width = 2 * (buttons + 10) + Self.handleHit.width
         let size = CGSize(width: width + 2 * Self.margin, height: Self.button + 2 * Self.margin + Self.tooltipRoom)
         super.init(renderer: renderer, size: size, surface: CGRect(x: Self.margin, y: Self.margin, width: width, height: Self.button))
+        onDrag = { [weak self] id, point in if id == "volume" { self?.slideVolume(to: point) } }
         setNeedsDisplay()
+    }
+
+    /// The pointer on the volume's slider: pressed or dragged.
+    func slideVolume(to point: CGPoint? = nil) {
+        guard volumeTrack.width > 0, let p = point ?? lastPoint else { return }
+        let t = Float(max(0, min(1, (p.x - volumeTrack.minX) / volumeTrack.width)))
+        Settings.shared.volume = (t * 50).rounded() / 50
+        volume = Settings.shared.volume
     }
 
     override func draw(in ctx: CGContext) {
@@ -54,7 +72,7 @@ final class PanelBar: VRPanel {
         }
 
         // Handle: a pill; brighter under the saber, accent while held.
-        let hit = CGRect(x: Self.margin + buttonsWidth + 10, y: y, width: Self.handleHit.width, height: Self.handleHit.height)
+        let hit = CGRect(x: Self.margin + side + 10, y: y, width: Self.handleHit.width, height: Self.handleHit.height)
         control("grab", hit)
         let active = grabbed || pressed == "grab"
         let grow: CGFloat = active || hovered == "grab" ? 2 : 0
@@ -62,6 +80,20 @@ final class PanelBar: VRPanel {
                           width: Self.handle.width + grow * 4, height: Self.handle.height + grow)
         NightGlass.fill(ctx, pill, radius: pill.height / 2,
                         color: active ? NightGlass.accent : NSColor(white: 1, alpha: hovered == "grab" ? 0.85 : 0.55))
+
+        if hasVolume {
+            let left = hit.maxX + 10
+            let back = CGRect(x: left, y: y + 2, width: Self.volumeWidth, height: Self.button - 4)
+            NightGlass.fill(ctx, back, radius: back.height / 2, color: NightGlass.solidGlass)
+            let percent = volume < 0.01 ? "Off" : "\(Int((volume * 100).rounded()))%"
+            NightGlass.drawText("Vol", at: CGPoint(x: left + 14, y: y + Self.button / 2 - NightGlass.textSize("Vol", style: .label).height / 2),
+                                style: .label, color: NightGlass.secondary)
+            volumeTrack = slider(ctx, "volume", row: CGRect(x: left + 46, y: y, width: Self.volumeWidth - 108, height: Self.button),
+                                 fraction: CGFloat(volume))
+            let text = NightGlass.textSize(percent, style: .label, tabular: true)
+            NightGlass.drawText(percent, at: CGPoint(x: left + Self.volumeWidth - 14 - text.width, y: y + Self.button / 2 - text.height / 2),
+                                style: .label, color: NightGlass.secondary)
+        }
 
         if let (label, centerX) = tooltip {
             let half = NightGlass.textSize(label, style: .label, weight: .semibold).width / 2 + 14

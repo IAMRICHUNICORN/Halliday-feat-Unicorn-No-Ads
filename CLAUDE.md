@@ -862,7 +862,9 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   page's volume times Halliday's, `tools/test-page-volume.sh`); every player's gain comes from
   the slider by one curve (`Loudness.swift`).
   With "In window" (browser settings, off by default) a page's full screen stays in the
-  window (`app/Resources/page-fullscreen.js`, `tools/test-page-fullscreen.sh`).
+  window (`app/Resources/page-fullscreen.js`, `tools/test-page-fullscreen.sh`). Meanwhile the
+  window is held straight ahead and the dock and bars show only after a movement
+  (`PageCinema.swift`, `tools/test-page-cinema.sh`). A browser window's bar has the volume.
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and
   `XRMediaBinding` video layers are composited by `GLCompositor` (or, for WebGPU, shown from the
   bridge's own canvas) and stamped like a base layer. The stamp's squares sit at exact multiples of

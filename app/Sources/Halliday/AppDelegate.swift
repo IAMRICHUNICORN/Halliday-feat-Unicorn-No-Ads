@@ -270,6 +270,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     private var browserOpening = false
     /// The bar under each window in VR (grab handle, close), by window.
     private var panelBars: [CGWindowID: PanelBar] = [:]
+    /// A page's full screen: its window held ahead, and the place it had before.
+    private var cinema: (window: CGWindowID, had: MacWindow.Placement?)?
+    private var cinemaMouse = CGPoint.zero
     /// A window being dragged by its bar: the offset between the pointer and the window's center
     /// (as angles from the head), its distance, and its scale per meter of distance.
     private var drag: (window: CGWindowID, yaw: Float, pitch: Float, distance: Float, scale: Float)?
@@ -2603,6 +2606,8 @@ if !open, passthroughForVideo {
     /// by hand, the dock, video and any open overlay. It moves the interface, not the user.
     func recenterUI() {
         renderer?.retirePresentation()
+        // A full-screen page is held ahead again, from where the head looks now.
+        if let old = cinema { windowManager?.letGo(old.window, to: old.had); cinema = nil }
         // A running game's world comes back in front of the user too.
         game?.recenter(head: currentHead)
         // The controllers too: each points straight ahead now, as far as Halliday knows.
@@ -3389,6 +3394,7 @@ if !open, passthroughForVideo {
     /// mode and while a page is in VR.
     private func updateBrowserBar() {
         guard let wm = windowManager, let dock else { return }
+        let cinemaShown = updateCinema(wm)
         // A bar above every browser window (not in theater mode or while a page is in VR).
         var browserLayers: [QuadLayer] = []
         let inVR = browsers.contains { $0.xrActive }
@@ -3419,8 +3425,8 @@ if !open, passthroughForVideo {
             guard let bar = browserBars[number] else { continue }
             bar.attach(above: layer, distance: distance, gap: 10)
             // Bars fade out while their window travels to a new place and size, and back in after.
-            browserLayers += shown(bar, !layer.isGliding, tier: 0)
-            if let open = browserSettings, open.window == number {
+            browserLayers += shown(bar, !layer.isGliding && cinemaShown, tier: 0)
+            if let open = browserSettings, open.window == number, cinemaShown {
                 open.panel.attach(rightOf: layer, distance: distance, gap: 14)
                 browserLayers.append(open.panel.layer)
             }
@@ -3435,17 +3441,21 @@ if !open, passthroughForVideo {
             for w in wm.windows where !w.hidden {
                 let id = w.windowID
                 let panel = panelBars[id] ?? {
-                    let b = PanelBar(renderer: dock.renderer, canSendBack: w.own == nil)
-                    b.onPress = { [weak self] control in if control == "grab" { self?.beginDrag(id) } }
+                    let b = PanelBar(renderer: dock.renderer, canSendBack: w.own == nil,
+                                     hasVolume: browsers.contains { CGWindowID($0.window.windowNumber) == id })
+                    b.onPress = { [weak self, weak b] control in
+                        if control == "grab" { self?.beginDrag(id) } else if control == "volume" { b?.slideVolume() }
+                    }
                     b.onActivate = { [weak self] control in
                         if control == "close" { self?.closePanel(id) } else if control == "back" { self?.sendBackPanel(id) }
                     }
                     panelBars[id] = b
                     return b
                 }()
+                panel.volume = Settings.shared.volume
                 panel.attach(below: w.layer, distance: wm.nominalDistance(of: id), gap: 10)
                 bars.append(panel)
-                barLayers += shown(panel, !w.layer.isGliding, tier: 0)
+                barLayers += shown(panel, !w.layer.isGliding && cinemaShown, tier: 0)
             }
         }
         if quickSettingsOpen, let quickSettings {
@@ -3496,6 +3506,7 @@ if !open, passthroughForVideo {
         }
         if keyboardOpen { chromeVisible = false } // the keyboard takes the dock's place
         if setupPanelOpen { chromeVisible = false } // first launch: nothing but the setup panel
+        if !cinemaShown { chromeVisible = false }
         if setupPanelOpen, !setupPanelPlaced, let head = lastHead, let panel = setupPanel {
             panel.place(head: head, distance: SetupPanel.distance, below: SetupPanel.below)
             panel.setNeedsDisplay()
@@ -3535,6 +3546,31 @@ if !open, passthroughForVideo {
             + dropSlots.flatMap { shown($0.panel, dropSlotsShown) }
         if let calibrating = eyeCalibration { layers = calibrating.layers }
         if layers.count != wm.uiLayers.count || zip(layers, wm.uiLayers).contains(where: { $0 !== $1 }) { wm.uiLayers = layers }
+    }
+
+    /// Keeps a full-screen page's window in front, and says whether what is around it is shown.
+    private func updateCinema(_ wm: WindowManager) -> Bool {
+        let full = browsers.first { $0.pageFullscreen && $0.window.windowNumber == currentBrowser } ?? browsers.first { $0.pageFullscreen }
+        let id = full.map { CGWindowID($0.window.windowNumber) }
+        if cinema?.window != id {
+            if let old = cinema { wm.letGo(old.window, to: old.had) }
+            cinema = nil
+            if let id, let head = lastHead, let layer = wm.layer(for: id) {
+                let forward = head.orientation.act(SIMD3<Float>(0, 0, -1))
+                let distance = max(0.5, simd_distance(layer.position, head.position))
+                let place = PageCinema.place(eye: head.position, forward: forward, distance: distance)
+                cinema = (id, wm.hold(id, position: place.position, orientation: place.orientation))
+            }
+        }
+        guard cinema != nil else { return true }
+        let now = CACurrentMediaTime()
+        // The Mac's cursor over a window moves no pointer of Halliday's.
+        let mouse = NSEvent.mouseLocation
+        if hypot(mouse.x - cinemaMouse.x, mouse.y - cinemaMouse.y) > 2 { lastPointerActivity = now }
+        cinemaMouse = mouse
+        let onThem = pointerDown || quickSettingsOpen || panelBars.values.contains { $0.hovered != nil }
+            || browserBars.values.contains { $0.hovered != nil || $0.isEditing } || dock?.hovered != nil
+        return PageCinema.controlsShown(now: now, lastMove: lastPointerActivity, pointerOnThem: onThem)
     }
 
     /// Tells `panel` whether it is open, and returns its layer for as long as it is to be drawn
