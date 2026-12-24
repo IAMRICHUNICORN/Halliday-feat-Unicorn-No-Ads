@@ -17,7 +17,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 ## Changes in this fork
 
 **Unreleased**
-- Trackpad gestures in the video player (not tried yet): press with two fingers and slide to tilt, five fingers to zoom, three two-finger taps to reset; a switch in the companion
+- Trackpad gestures in the video player (not tried yet): press with two fingers and slide to tilt, three fingers to zoom, three two-finger taps to reset; a switch in the companion
 
 **3.1 (2026-12-24)**
 - **Black background**: a moon button under a browser window and a switch in quick settings

@@ -1,6 +1,6 @@
 /// The video player's trackpad gestures, from the fingers on the pad (no AppKit: tested by
 /// tools/test-trackpad-gestures.sh). Two fingers pressed down and moved up or down tilt the
-/// picture, five fingers spread or drawn together zoom it, and three taps with two fingers put
+/// picture, three fingers spread or drawn together zoom it, and three taps with two fingers put
 /// it back.
 struct TrackpadGestures {
     enum Action: Equatable {
@@ -14,7 +14,7 @@ struct TrackpadGestures {
     /// Radians of tilt for the pad's whole height. The picture follows the fingers: they move
     /// up, the view turns down.
     static let tiltPerPad: Float = 1.6
-    /// How much further from their middle (of the pad's size) five fingers go for one step.
+    /// How much further from their middle (of the pad's size) three fingers go for one step.
     static let zoomTravel: Float = 0.012
     static let zoomStep: Float = 0.1
     /// A tap: on and off again this soon, without moving or pressing.
@@ -43,7 +43,7 @@ struct TrackpadGestures {
             lastY = nil
         }
 
-        if count >= 5 {
+        if count == 3 {
             let spread = fingers.reduce(Float(0)) { sum, f in
                 let d = f - middle
                 return sum + (d.x * d.x + d.y * d.y).squareRoot()

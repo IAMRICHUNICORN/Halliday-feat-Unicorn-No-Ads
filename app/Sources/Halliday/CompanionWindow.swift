@@ -857,7 +857,7 @@ private struct SpacePane: View {
             Toggle("Type with the Mac's keyboard in the headset", isOn: model.setting(\.macKeyboardInHeadset))
                 .help("Choose a text field in the headset (the address bar, a page, Notes, the search) and type on the Mac's own keyboard. Halliday becomes the active app while you do. Off, the Mac's keys stay with the app that has them.")
             Toggle("Trackpad gestures in the video player", isOn: model.setting(\.trackpadGestures))
-                .help("Press with two fingers and slide up or down to tilt the picture, spread or pinch five fingers to zoom, tap three times with two fingers to reset.")
+                .help("Press with two fingers and slide up or down to tilt the picture, spread or pinch three fingers to zoom, tap three times with two fingers to reset.")
             Toggle("Remember the windows' layout for each set of apps", isOn: model.setting(\.rememberLayouts))
         }
         CompanionCard(title: "Place") {

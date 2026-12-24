@@ -45,7 +45,7 @@ enum ControlsGuide {
                 Entry(input: "F · G · C", does: "Projection · 2D or 3D layout · subtitles"),
                 Entry(input: "X", does: "Close the video"),
                 Entry(input: "Trackpad · two fingers pressed", does: "Slide up or down to tilt the picture"),
-                Entry(input: "Trackpad · five fingers", does: "Spread or pinch to zoom"),
+                Entry(input: "Trackpad · three fingers", does: "Spread or pinch to zoom"),
                 Entry(input: "Trackpad · two-finger triple tap", does: "Zoom and tilt back to the start"),
               ]),
         Topic(id: "games", name: "In a game", symbol: "figure.walk",
