@@ -46,6 +46,7 @@ struct SideComfort {
     static let closed = 0.06, longest = 1.0
 
     var masked = false
+    private var blinked = false
     private var blinks: [Double] = []
     /// 2D is held: single blinks and where one looks change nothing.
     private(set) var held = false
