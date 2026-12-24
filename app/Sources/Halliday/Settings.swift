@@ -69,6 +69,11 @@ final class Settings {
     var sideComfortSoft: Bool {
         didSet { defaults.set(sideComfortSoft, forKey: "sideComfortSoft"); changed() }
     }
+    /// A page's full screen covers the browser's window (page-fullscreen.js) instead of
+    /// WebKit's own window, which the headset doesn't show. Off until tried.
+    var pageFullscreenInWindow: Bool {
+        didSet { defaults.set(pageFullscreenInWindow, forKey: "pageFullscreenInWindow"); changed() }
+    }
     /// Side comfort switching only where it is not seen (a blink, a fast movement).
     var sideComfortMasked: Bool {
         didSet { defaults.set(sideComfortMasked, forKey: "sideComfortMasked"); changed() }
@@ -347,6 +352,7 @@ final class Settings {
         smoothVideo = defaults.bool(forKey: "smoothVideo")
         sharpVideo = defaults.bool(forKey: "sharpVideo")
         sideComfort = defaults.bool(forKey: "sideComfort")
+        pageFullscreenInWindow = defaults.bool(forKey: "pageFullscreenInWindow")
         sideComfortSoft = defaults.object(forKey: "sideComfortSoft") as? Bool ?? false
         sideComfortMasked = defaults.object(forKey: "sideComfortMasked") as? Bool ?? true
         bestStreamSound = defaults.object(forKey: "bestStreamSound") as? Bool ?? true

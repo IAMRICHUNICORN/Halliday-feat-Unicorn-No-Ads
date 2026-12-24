@@ -12,7 +12,7 @@ final class BrowserSettings: VRPanel {
     var onNotice: ((String) -> Void)?
 
     private static let margin: CGFloat = 20
-    private static let width: CGFloat = 340, height: CGFloat = 674
+    private static let width: CGFloat = 340, height: CGFloat = 742
     private var glass: CGRect { CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height) }
 
     init(renderer: Renderer, browser: BrowserWindow) {
@@ -29,6 +29,8 @@ final class BrowserSettings: VRPanel {
         case "close": onClose?()
         case "identity:vision": setIdentity(true)
         case "identity:mac": setIdentity(false)
+        case "full:webkit": setFullscreen(false)
+        case "full:window": setFullscreen(true)
         case "ads:block": setAds(true)
         case "ads:allow": setAds(false)
         case "player:page": browser?.setUsesOwnPlayer(false)
@@ -58,6 +60,12 @@ final class BrowserSettings: VRPanel {
         onNotice?(blocked ? "Ads are blocked on \(site) again" : "\(site) may show its ads")
     }
 
+    private func setFullscreen(_ inWindow: Bool) {
+        guard settings.pageFullscreenInWindow != inWindow else { return }
+        settings.pageFullscreenInWindow = inWindow
+        onNotice?("Full screen changes in tabs opened from now on")
+    }
+
     private func setIdentity(_ vision: Bool) {
         guard settings.visionIdentity != vision else { return }
         settings.visionIdentity = vision
@@ -78,6 +86,9 @@ final class BrowserSettings: VRPanel {
 
         y = label(ctx, "Sites see", x: x, y: y)
         y = segmented(ctx, [("identity:vision", "Vision Pro", settings.visionIdentity), ("identity:mac", "Mac", !settings.visionIdentity)], x: x, y: y, width: w)
+
+        y = label(ctx, "Page's full screen", x: x, y: y + 6)
+        y = segmented(ctx, [("full:webkit", "WebKit", !settings.pageFullscreenInWindow), ("full:window", "In window", settings.pageFullscreenInWindow)], x: x, y: y, width: w)
 
         let site = browser?.adSite
         y = label(ctx, "Ads on this site", x: x, y: y + 6)

@@ -854,6 +854,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   rounded top corners, which clip anything in the corner.
   A stream's sound is AVPlayer's; with "Best sound" it gets a master playlist of one
   quality, up to 720p (`StreamSound.swift`, `StreamMaster.swift`, `tools/test-stream-sound.sh`).
+  With "In window" (browser settings, off by default) a page's full screen stays in the
+  window (`app/Resources/page-fullscreen.js`, `tools/test-page-fullscreen.sh`).
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and
   `XRMediaBinding` video layers are composited by `GLCompositor` (or, for WebGPU, shown from the
   bridge's own canvas) and stamped like a base layer. The stamp's squares sit at exact multiples of
