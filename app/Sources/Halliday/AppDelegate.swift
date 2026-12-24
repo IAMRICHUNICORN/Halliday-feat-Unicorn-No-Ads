@@ -5147,6 +5147,11 @@ if !open, passthroughForVideo {
             log("[display] first put on: the interface is brought in front")
             recenterUI()
         }
+        if sideComfort.onHold == nil {
+            sideComfort.onHold = { [weak self] held in
+                self?.notify(held ? "2D held · three quick blinks let go" : "Eyes: blink", symbol: "eyes", seconds: 2)
+            }
+        }
         if eyeCalibration == nil { sideComfort.update(renderer: renderer, headset: view.source.name == "headset" ? usb?.headset : nil, head: head) }
         updateBrowserBar()
         // Only the frontmost panel under the pointer hovers; a held control keeps the pointer.

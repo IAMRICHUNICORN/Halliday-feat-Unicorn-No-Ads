@@ -60,28 +60,30 @@ import Foundation
         look(&m, 0.15, head: 50, eyes: nil)
         check(m.flatten == 1, "and the blink")
 
-        // "Blink + hold": held until three quick blinks.
+        // At a blink, three quick ones aside hold 2D; three more let go.
         var h = SideComfort()
-        (h.masked, h.hold) = (true, true)
-        func blink(head: Double = 0) {
-            look(&h, 0.15, head: head, eyes: nil)
-            look(&h, 0.15, head: head, eyes: 0)
+        h.masked = true
+        func blink(eyes: Double) {
+            look(&h, 0.15, eyes: nil)
+            look(&h, 0.15, eyes: eyes)
         }
         look(&h, 1, eyes: 30)
-        look(&h, 0.15, eyes: nil)
-        check(h.flatten == 1, "aside and a blink: flat")
+        blink(eyes: 30)
+        check(h.flatten == 1 && !h.held, "one blink aside: flat, not held")
+        look(&h, 3, eyes: 30)
+        blink(eyes: 30)
+        blink(eyes: 30)
+        check(!h.held, "two quick blinks don't hold")
+        blink(eyes: 30)
+        check(h.held && h.flatten == 1, "three quick blinks aside: held")
         look(&h, 3, eyes: 0)
-        blink()
-        look(&h, 3, eyes: 0)
+        blink(eyes: 0)
         check(h.flatten == 1, "a blink ahead keeps it")
-        blink()
-        blink()
-        check(h.flatten == 1, "two quick blinks keep it")
         look(&h, 3, eyes: 0)
-        blink()
-        blink()
-        blink()
-        check(h.flatten == 0 && h.released, "three quick blinks: 3D, and back to Blink")
+        blink(eyes: 0)
+        blink(eyes: 0)
+        blink(eyes: 0)
+        check(!h.held && h.flatten == 0, "three quick blinks: 3D, at a blink again")
 
         if failures > 0 { print("\(failures) failed"); exit(1) }
         print("side comfort: ok")

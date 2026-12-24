@@ -158,6 +158,9 @@ final class EyeCalibrationScreen {
 @MainActor
 final class SideComfortDriver {
     private var comfort = SideComfort()
+    private var held = false
+    /// 2D was just held, or let go.
+    var onHold: ((Bool) -> Void)?
     private var seen: UInt32 = 0
     private var reading = false
 
@@ -165,13 +168,13 @@ final class SideComfortDriver {
         let sphere = renderer.videoSphere
         guard Settings.shared.sideComfort, let sphere, sphere.stereo != 0 else {
             stop(headset)
-            comfort = SideComfort()
+            (comfort, held) = (SideComfort(), false)
             renderer.videoFlatten = 0
             return
         }
         if Settings.shared.sideComfortSoft {
             stop(headset)
-            comfort = SideComfort()
+            (comfort, held) = (SideComfort(), false)
             renderer.videoFlatten = Float(SideComfort.softEdges)
             return
         }
@@ -188,10 +191,10 @@ final class SideComfortDriver {
                 (eyeYaw, eyePitch) = (yaw, pitch)
             }
         }
-        let hold = Settings.shared.sideComfortHold, masked = Settings.shared.sideComfortMasked || hold
+        let masked = Settings.shared.sideComfortMasked
         // Another choice starts afresh: nothing stays held from before.
-        if comfort.hold != hold || comfort.masked != masked { comfort = SideComfort() }
-        (comfort.masked, comfort.hold) = (masked, hold)
+        if comfort.masked != masked { (comfort, held) = (SideComfort(), false) }
+        comfort.masked = masked
         let flatten = comfort.tick(now: CACurrentMediaTime(), eyeYaw: eyeYaw) { eyes in
             // Where the look falls in the video, as the shader turns it.
             let yaw = Float(eyes * .pi / 180), pitch = Float(eyePitch * .pi / 180)
@@ -200,7 +203,10 @@ final class SideComfortDriver {
             return Double(atan2(v.x, -v.z)) * 180 / .pi
         }
         renderer.videoFlatten = Float(flatten)
-        if comfort.released { Settings.shared.sideComfortHold = false }
+        if comfort.held != held {
+            held = comfort.held
+            onHold?(held)
+        }
     }
 
     private func stop(_ headset: Headset?) {

@@ -165,7 +165,7 @@ final class VideoControls: VRPanel {
         case let id where id.hasPrefix("eyes:"):
             guard let mode = SideComfort.Mode(rawValue: String(id.dropFirst(5))) else { break }
             video.sideComfortMode = mode
-            onInfo?(mode == .hold ? "Eyes: look aside and blink to hold 2D · three quick blinks for 3D" : "Eyes: \(mode.label)")
+            onInfo?(mode == .blink ? "Eyes: a blink changes · three quick blinks aside hold 2D" : "Eyes: \(mode.label)")
         case "sound:direct":
             Settings.shared.streamDirectSound.toggle()
             onInfo?("One download \(Settings.shared.streamDirectSound ? "on" : "off"): open the video again")

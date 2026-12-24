@@ -133,13 +133,11 @@ final class VideoPlayer {
             let settings = Settings.shared
             if !settings.sideComfort { return .off }
             if settings.sideComfortSoft { return .soft }
-            if settings.sideComfortHold { return .hold }
             return settings.sideComfortMasked ? .blink : .switching
         }
         set {
             let settings = Settings.shared
             settings.sideComfortSoft = newValue == .soft
-            settings.sideComfortHold = newValue == .hold
             settings.sideComfortMasked = newValue != .switching
             settings.sideComfort = newValue != .off
         }
