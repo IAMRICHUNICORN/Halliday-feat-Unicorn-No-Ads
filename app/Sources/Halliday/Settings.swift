@@ -131,6 +131,9 @@ final class Settings {
     /// (the address bar, Notes, the launcher's search, a page of the browser) takes the Mac's
     /// keys, Halliday becoming the active app for it. Off, the headset's window never takes
     /// the keyboard and the Mac's keys stay with whatever app has them.
+    var trackpadGestures: Bool {
+        didSet { defaults.set(trackpadGestures, forKey: "trackpadGestures"); changed() }
+    }
     var macKeyboardInHeadset: Bool {
         didSet { defaults.set(macKeyboardInHeadset, forKey: "macKeyboardInHeadset"); changed() }
     }
@@ -376,6 +379,7 @@ final class Settings {
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []
         keyboardAuto = defaults.bool(forKey: "keyboardAuto")
+        trackpadGestures = defaults.object(forKey: "trackpadGestures") as? Bool ?? true
         macKeyboardInHeadset = defaults.object(forKey: "macKeyboardInHeadset") as? Bool ?? true
         mode = defaults.string(forKey: "mode").flatMap(Mode.init(rawValue:)) ?? .seated
         let d = defaults.object(forKey: "panelDistance") as? Float ?? 1.4

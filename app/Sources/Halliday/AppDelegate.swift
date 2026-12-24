@@ -292,6 +292,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
 
     private func browser(forWindow id: CGWindowID) -> BrowserWindow? { browsers.first { CGWindowID($0.window.windowNumber) == id } }
     private var video: VideoPlayer?
+    private let trackpad = TrackpadReader()
+    private var trackpadGestures = TrackpadGestures()
     private var lastIdlePosePush = CACurrentMediaTime()
     /// Head rotations sent to the WebXR page, by id: a captured frame's stamp says which one it used.
     private var nextPoseID: UInt16 = 1
@@ -389,6 +391,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
         // A VR runtime must never be slowed down by App Nap: its window on the Mac is often hidden
         // (the headset is the output), and its timers and frames must keep their pace.
         realTime = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "Rendering VR")
+        trackpad.onFrame = { [weak self] fingers, pressed, time in self?.trackpadFrame(fingers, pressed: pressed, time: time) }
+        trackpad.start()
         guard let device = MTLCreateSystemDefaultDevice() else { fatal("No Metal device") }
         // Debug: --test-headset HZ makes an invisible display the headset's size at HZ and drives
         // it as the headset (its full path: both eyes, lens warp, its rate), for measurements
@@ -3723,9 +3727,29 @@ if !open, passthroughForVideo {
 
     /// Returns true if the click went into a VR window (false: empty space, or it only locked the mouse).
     @discardableResult
+    /// The video the trackpad's gestures act on: one that plays, with Halliday the active app.
+    private var trackpadVideo: VideoPlayer? {
+        guard Settings.shared.trackpadGestures, NSApp.isActive, photos?.isOpen != true, let video, video.isOpen else { return nil }
+        return video
+    }
+
+    private func trackpadFrame(_ fingers: [SIMD2<Float>], pressed: Bool, time: Double) {
+        let actions = trackpadGestures.frame(fingers, pressed: pressed, time: time)
+        guard let video = trackpadVideo else { return }
+        for action in actions {
+            switch action {
+            case .tilt(let pitch): video.tilt(yaw: 0, pitch: pitch)
+            case .zoom(let step): video.zoom(by: step)
+            case .reset: video.resetView()
+            }
+        }
+    }
+
     func clickedInView(rightButton: Bool, at spot: CGPoint? = nil,
                        source: ControllerPointerPolicy.ClickSource = .desktopMouse) -> Bool {
         if source == .desktopMouse { checkViewClicks += 1 }
+        // A press with two fingers over a video tilts it: not also a click.
+        if source != .sense, trackpad.fingers == 2, trackpadVideo != nil { return true }
         // A free mouse: the click captures it. In the desktop view the picture is undistorted, so the
         // spot that was clicked is a known direction: the pointer goes there and the click counts,
         // as the user expects. In the headset view the first click only captures.

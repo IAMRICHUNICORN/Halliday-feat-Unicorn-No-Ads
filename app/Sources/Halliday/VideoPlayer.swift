@@ -288,6 +288,14 @@ final class VideoPlayer {
     }
     private var tiltYaw: Float = 0, tiltPitch: Float = 0
 
+    /// Zoom and tilt as at the start (three taps on the trackpad).
+    func resetView() {
+        tiltYaw = 0
+        tiltPitch = 0
+        zoom = 1
+        if let screen { screen.width = 4 } else { updateSphere() }
+    }
+
     /// A video made for passthrough has a flat backdrop where the room belongs: which one
     /// this video's is (off for an ordinary video). Only for a video around the viewer.
     enum Backdrop: Int, CaseIterable {
