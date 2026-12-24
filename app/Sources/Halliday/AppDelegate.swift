@@ -3448,11 +3448,16 @@ if !open, passthroughForVideo {
                     }
                     b.onActivate = { [weak self] control in
                         if control == "close" { self?.closePanel(id) } else if control == "back" { self?.sendBackPanel(id) }
+                        else if control == "full" {
+                            self?.browsers.first { CGWindowID($0.window.windowNumber) == id }?.togglePageFullscreen()
+                        }
                     }
                     panelBars[id] = b
                     return b
                 }()
                 panel.volume = Settings.shared.volume
+                panel.pageFullscreen = Settings.shared.pageFullscreenInWindow
+                    ? browsers.first { CGWindowID($0.window.windowNumber) == id }?.pageFullscreen : nil
                 panel.attach(below: w.layer, distance: wm.nominalDistance(of: id), gap: 10)
                 bars.append(panel)
                 barLayers += shown(panel, !w.layer.isGliding && cinemaShown, tier: 0)

@@ -125,5 +125,15 @@
       if (told++ < 40) console.warn("halliday: click on " + e.target.tagName + " " + String(e.target.className).slice(0, 60));
     }, true);
   }
+  // Halliday's own button under the window: the way back, else the player's button (so the
+  // player knows), else its largest video or framed player.
+  window.__hallidayToggleFullscreen = () => {
+    if (current) return leave();
+    const button = document.querySelector?.(".ytp-fullscreen-button");
+    if (button) return button.click();
+    const size = (el) => el.clientWidth * el.clientHeight;
+    const largest = [...(document.querySelectorAll?.("video, iframe") || [])].sort((a, b) => size(b) - size(a))[0];
+    if (largest) return enter.call(largest);
+  };
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") leave(); }, true);
 })();

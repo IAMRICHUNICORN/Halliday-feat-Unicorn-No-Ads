@@ -50,4 +50,18 @@ assert.deepStrictEqual(root.attrs, {});
 assert(root.events.includes("fullscreenchange"));
 document.exitFullscreen(); run();
 assert.strictEqual(document.fullscreenElement, null);
+// Halliday's button: a player's own button where there is one, else the largest video.
+let pressed = 0;
+document.querySelector = () => ({ click: () => pressed++ });
+window.__hallidayToggleFullscreen();
+assert.strictEqual(pressed, 1);
+document.querySelector = () => null;
+const small = new Element(), big = new Element();
+Object.assign(small, { clientWidth: 10, clientHeight: 10 });
+Object.assign(big, { clientWidth: 100, clientHeight: 100 });
+document.querySelectorAll = () => [small, big];
+window.__hallidayToggleFullscreen(); run();
+assert.strictEqual(document.fullscreenElement, big);
+window.__hallidayToggleFullscreen(); run();
+assert.strictEqual(document.fullscreenElement, null);
 console.log("page fullscreen: ok");

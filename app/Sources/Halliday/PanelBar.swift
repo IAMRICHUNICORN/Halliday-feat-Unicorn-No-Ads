@@ -33,6 +33,10 @@ final class PanelBar: VRPanel {
     private let hasVolume: Bool
     private var side: CGFloat { hasVolume ? Self.volumeWidth : buttonsWidth }
     private var volumeTrack = CGRect.zero
+    /// The large button left of the handle: whether the page is full screen; nil: no button.
+    var pageFullscreen: Bool? {
+        didSet { if pageFullscreen != oldValue, hasVolume { setNeedsDisplay() } }
+    }
     var volume: Float = 0 {
         didSet { if volume != oldValue, hasVolume { setNeedsDisplay() } }
     }
@@ -80,6 +84,14 @@ final class PanelBar: VRPanel {
                           width: Self.handle.width + grow * 4, height: Self.handle.height + grow)
         NightGlass.fill(ctx, pill, radius: pill.height / 2,
                         color: active ? NightGlass.accent : NSColor(white: 1, alpha: hovered == "grab" ? 0.85 : 0.55))
+
+        // Large, to be hit easily: everything left of the handle that the close button leaves.
+        if hasVolume, let full = pageFullscreen {
+            let start = Self.margin + buttonsWidth + 10
+            button(ctx, "full", full ? "Exit full screen" : "Full screen",
+                   CGRect(x: start, y: y, width: Self.margin + side - start, height: Self.button),
+                   symbol: full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+        }
 
         if hasVolume {
             let left = hit.maxX + 10

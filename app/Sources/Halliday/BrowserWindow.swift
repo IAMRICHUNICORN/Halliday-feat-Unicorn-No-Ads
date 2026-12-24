@@ -464,6 +464,11 @@ final class BrowserWindow: NSObject {
         active?.webView.evaluateJavaScript("window.__halliday && __halliday.end()", completionHandler: nil)
     }
 
+    /// The "Full screen" button under the window ("In window" only).
+    func togglePageFullscreen() {
+        active?.webView.evaluateJavaScript("window.__hallidayToggleFullscreen && __hallidayToggleFullscreen()", completionHandler: nil)
+    }
+
     @objc func watchInVR() {
         guard let tab = active, let video = tab.bestVideo else {
             log(active?.onlyStreams == true
