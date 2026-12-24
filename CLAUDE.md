@@ -539,7 +539,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   and to the interface sounds under their own level): a slider in quick settings and on the
   video's bar, and the Mac's volume keys (`AppDelegate.volumeKey`) while the Mac's output has no
   volume itself, as the headset's DisplayPort sound, which plays everything at full. A browser
-  page's or a Mac window's sound is not Halliday's to set.
+  page's media follow it too (below); a Mac window's sound is not Halliday's to set.
   A Quest app's sound goes straight to the headset's own output (`KL_AUDIO_DEVICE_UID`, the
   device's Core Audio UID from `SystemGameAudio.headsetOutputUID`, a HAL output unit in the
   patch's `kl_audio.c`), and "Game audio in PS VR2" captures nothing while it plays
@@ -858,6 +858,9 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   picture's own segments (`uvr_sound_*`, `StreamAudio.swift`), AVPlayer keeps time on a silent
   file (`SilentClock`) and the sound follows it (`SoundFollow.swift`,
   `tools/test-stream-audio.sh`); no subtitles from the stream in this mode.
+  Halliday's volume is for the pages' own media too (`app/Resources/page-volume.js`: the
+  page's volume times Halliday's, `tools/test-page-volume.sh`); every player's gain comes from
+  the slider by one curve (`Loudness.swift`).
   With "In window" (browser settings, off by default) a page's full screen stays in the
   window (`app/Resources/page-fullscreen.js`, `tools/test-page-fullscreen.sh`).
   WebXR Layers live in the bridge: `XRWebGLBinding` / `XRGPUBinding` projection layers and

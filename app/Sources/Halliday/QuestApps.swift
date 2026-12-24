@@ -760,7 +760,7 @@ final class QuestApps: @unchecked Sendable {
             env["KL_APP_JAVA"] = table.path
         }
         // Its sound's level is Halliday's to set, also while it plays (the volume keys).
-        Self.setVolume(min(max(UserDefaults.standard.object(forKey: "volume") as? Float ?? 0.5, 0), 1)) // Settings.volume
+        if !FileManager.default.fileExists(atPath: Self.volumeFile.path) { Self.setVolume(Loudness.gain(0.2)) }  // else what the app last set
         env["KL_AUDIO_VOLUME_FILE"] = Self.volumeFile.path
         // Its sound goes straight to the headset's own audio output when the headset is there,
         // so Halliday needn't capture the Mac's mix to carry it there (`updateGameAudio`): a

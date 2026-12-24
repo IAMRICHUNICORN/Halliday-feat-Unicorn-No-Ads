@@ -2989,8 +2989,11 @@ if !open, passthroughForVideo {
         if Settings.shared.volume != appliedVolume { playerMuted = false }
         appliedVolume = Settings.shared.volume
         let level = playerMuted ? 0 : appliedVolume
-        video?.volume = level
-        QuestApps.setVolume(level)
+        let gain = Loudness.gain(level)
+        video?.volume = gain
+        QuestApps.setVolume(gain)
+        BrowserWindow.mediaGain = gain
+        for browser in browsers { browser.applyMediaGain() }
         Sounds.volume = Settings.shared.soundVolume * level
         updateGameAudio()
         quickSettings?.setNeedsDisplay()
@@ -4964,7 +4967,7 @@ if !open, passthroughForVideo {
         systemGameAudio.setState(enabled: Settings.shared.gameSystemAudio,
             gameActive: game?.isPresenting == true && !QuestApps.shared.soundInHeadset,
             psvrConnected: onHeadset && headsetDisplayNow != nil && usb?.headset.linkState == .connected,
-            volume: playerMuted ? 0 : Settings.shared.volume)
+            volume: Loudness.gain(playerMuted ? 0 : Settings.shared.volume))
     }
 
     /// The beam's reach (m) and how much it lands on a surface (0 to 1), eased (`frameTick`).

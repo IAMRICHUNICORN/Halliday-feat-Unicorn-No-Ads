@@ -141,6 +141,18 @@ final class BrowserWindow: NSObject {
     static let bridgeScript = resourceScript("webxr-bridge")
     static let videoFinderScript = resourceScript("video-finder")
     static let pageFullscreenScript = resourceScript("page-fullscreen")
+    static let pageVolumeScript = resourceScript("page-volume")
+    /// Halliday's volume for the pages' own videos and sounds (Loudness.swift).
+    static var mediaGain = Loudness.gain(0.2)
+
+    /// The open pages take a changed volume.
+    func applyMediaGain() {
+        for tab in tabs { Self.applyMediaGain(tab.webView) }
+    }
+
+    private static func applyMediaGain(_ webView: WKWebView) {
+        webView.evaluateJavaScript("window.__hallidayVolume && window.__hallidayVolume(\(mediaGain))", completionHandler: nil)
+    }
 
     init(startURL: URL? = nil, runAfterLoad: String? = nil) {
         // Titled (so it behaves as a normal window) but with the page under an invisible title bar:
@@ -171,6 +183,10 @@ final class BrowserWindow: NSObject {
         }
         if let s = Self.bridgeScript {
             c.addUserScript(WKUserScript(source: s, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        if let s = Self.pageVolumeScript {
+            let source = s.replacingOccurrences(of: "__GAIN__", with: "\(Self.mediaGain)")
+            c.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         }
         if Settings.shared.pageFullscreenInWindow, let s = Self.pageFullscreenScript {
             c.addUserScript(WKUserScript(source: s, injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -540,6 +556,8 @@ extension BrowserWindow: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate 
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // The script was written with the volume of when the tab was made.
+        Self.applyMediaGain(webView)
         guard let tab = tab(of: webView) else { return }
         configureXR(tab)
         // Remembered for suggestions and the start page; never for private tabs.
