@@ -37,6 +37,11 @@ final class PanelBar: VRPanel {
     var pageFullscreen: Bool? {
         didSet { if pageFullscreen != oldValue, hasVolume { setNeedsDisplay() } }
     }
+    /// Under a full-screen page, "Download": nil when there is nothing to save, else whether a
+    /// stream is being saved now.
+    var download: Bool? {
+        didSet { if download != oldValue, hasVolume { setNeedsDisplay() } }
+    }
     /// A browser window's bar: whether the background is black.
     var black = false {
         didSet { if black != oldValue, hasVolume { setNeedsDisplay() } }
@@ -96,7 +101,15 @@ final class PanelBar: VRPanel {
         // Large, to be hit easily: everything left of the handle that the close button leaves.
         if hasVolume, let full = pageFullscreen {
             let start = alone ? Self.margin : Self.margin + buttonsWidth + 10
-            let end = (alone ? hit.maxX : Self.margin + side) - Self.button - Self.gap
+            var end = (alone ? hit.maxX : Self.margin + side) - Self.button - Self.gap
+            // Full screen hides the browser's own bar: its "Download" is here meanwhile.
+            if alone, let saving = download {
+                let rect = CGRect(x: end - Self.button, y: y, width: Self.button, height: Self.button)
+                NightGlass.fill(ctx, rect.insetBy(dx: 2, dy: 2), radius: Self.button / 2, color: saving ? NightGlass.accent : NightGlass.solidGlass)
+                iconButton(ctx, "download", saving ? "xmark" : "arrow.down", rect, symbolSize: 13, quiet: true)
+                if hovered == "download", pressed == nil { tooltip = (saving ? "Cancel the download" : "Download the video", rect.midX) }
+                end -= Self.button + Self.gap
+            }
             button(ctx, "full", full ? "Exit full screen" : "Full screen",
                    CGRect(x: start, y: y, width: end - start, height: Self.button),
                    symbol: full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")

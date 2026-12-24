@@ -844,7 +844,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   `VideoDownload.swift` (the choice, tested), a file through WKDownload, a stream through the
   Mac's ffmpeg (`StreamDownload.swift`); never YouTube or protected streams. The VR player's bar
   has the same button for a video from "Watch in VR" (`AppDelegate.playerDownload`,
-  `VideoDownload.choosePlayed`).
+  `VideoDownload.choosePlayed`), and so does the bar under a full-screen page (`PanelBar.download`).
 - Several browser windows can be open (`AppDelegate.browsers`, at most four; `browser` is the
   current one). Each has its own `BrowserBar` (`browserBars`) and can show `BrowserSettings` beside it.
 - The dock and the keyboard follow the user lazily (`AppDelegate.follow`: their offset from the

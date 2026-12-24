@@ -609,6 +609,7 @@ if !open, passthroughForVideo {
                         from.browser.download(from: from.tab, playing: from.video)
                     }
                     controls.onBackdrop?() // a file that says it is made for passthrough
+                    log("[video] download button on the player: \(playerDownload != nil && Settings.shared.videoDownloadButton ? "yes" : "no")")
                     videoControlsNeedPlacement = true
                     lastPointerActivity = CACurrentMediaTime()
                     chromeDismissed = false
@@ -3478,6 +3479,9 @@ if !open, passthroughForVideo {
                     b.onActivate = { [weak self] control in
                         if control == "close" { self?.closePanel(id) } else if control == "back" { self?.sendBackPanel(id) }
                         else if control == "black" { Settings.shared.blackBackground.toggle() }
+                        else if control == "download" {
+                            self?.browsers.first { CGWindowID($0.window.windowNumber) == id }?.downloadVideo()
+                        }
                         else if control == "full" {
                             self?.browsers.first { CGWindowID($0.window.windowNumber) == id }?.togglePageFullscreen()
                         }
@@ -3487,6 +3491,9 @@ if !open, passthroughForVideo {
                 }()
                 panel.volume = Settings.shared.browserVolume
                 panel.black = Settings.shared.blackBackground
+                let saving = StreamDownload.shared.running
+                panel.download = saving || (Settings.shared.videoDownloadButton
+                    && browsers.first { CGWindowID($0.window.windowNumber) == id }?.hasMedia == true) ? saving : nil
                 panel.pageFullscreen = Settings.shared.pageFullscreenInWindow
                     ? browsers.first { CGWindowID($0.window.windowNumber) == id }?.pageFullscreen : nil
                 panel.attach(below: w.layer, distance: wm.nominalDistance(of: id), gap: 10)
