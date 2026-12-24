@@ -4,5 +4,5 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 node "$root/tools/tests/pageFullscreenTest.js" "$root/app/Resources/page-fullscreen.js"
 grep -q '"page-fullscreen"' "$root/app/Sources/Halliday/BrowserWindow.swift"
-# Off unless chosen.
+# On at every start.
 grep -q 'pageFullscreenInWindow = true' "$root/app/Sources/Halliday/Settings.swift"
