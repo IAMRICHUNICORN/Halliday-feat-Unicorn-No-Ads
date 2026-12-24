@@ -71,6 +71,19 @@ enum VideoDownload {
         return .refused("No address of this video was found on the page. Start it playing first.")
     }
 
+    /// For the video the VR player shows: its own playlist, else its file, unless a download link
+    /// or another file of the same player says it is better.
+    static func choosePlayed(_ src: URL, height: Int, reports: [Frame], page: URL?) -> Choice {
+        if let host = page?.host, isYouTube(host) { return .refused("Downloading from YouTube isn't supported") }
+        guard web(src.absoluteString) != nil else { return .refused("This video has no address that can be downloaded") }
+        if isPlaylist(src) { return .stream(src) }
+        let siblings = reports.filter { r in r.own.contains { $0.url == src.absoluteString } }.flatMap(\.own)
+        let better = (reports.flatMap(\.links) + siblings).compactMap { i in web(i.url).map { (url: $0, height: i.height) } }
+            .filter { isFile($0.url) }.max { $0.height < $1.height }
+        if let better, height > 0, better.height > height { return .file(better.url) }
+        return .file(src)
+    }
+
     /// A file name from a page's title, without what a path can't hold.
     static func fileName(_ title: String) -> String {
         let kept = String(String.UnicodeScalarView(title.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }))

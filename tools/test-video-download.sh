@@ -10,3 +10,4 @@ xcrun swiftc -swift-version 6 -parse-as-library -module-cache-path "$repo_dir/bu
 "$repo_dir/build/tests/video-download-tests"
 node "$repo_dir/tools/tests/videoFinderTest.js"
 grep -q "VideoDownload.choose(" "$repo_dir/app/Sources/Halliday/BrowserWindow.swift"
+grep -q "browser.download(from: from.tab, playing: from.video)" "$repo_dir/app/Sources/Halliday/AppDelegate.swift"

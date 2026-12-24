@@ -176,6 +176,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     private var fileBrowserOpen = false
     /// The video player's controls, while a video is open.
     private var videoControls: VideoControls?
+    /// The browser video the player was last given ("Watch in VR"), for the player's "Download".
+    private var watchedVideo: (video: PageVideo, browser: () -> BrowserWindow?)?
+
+    private var playerDownload: (browser: BrowserWindow, tab: BrowserTab, video: PageVideo)? {
+        guard let watched = watchedVideo, video?.url == watched.video.src, !watched.video.src.isFileURL,
+              !VideoDownload.isYouTube(watched.video.src.host ?? ""),
+              let browser = watched.browser(), let tab = browser.watchedTab, browser.tabs.contains(where: { $0 === tab })
+        else { return nil }
+        return (browser, tab, watched.video)
+    }
     /// The player's view drawer, above its bar while the bar's "View" is on.
     private var videoView: VideoViewPanel?
     /// The picture at the place on the seek bar under the pointer.
@@ -592,6 +602,12 @@ if !open, passthroughForVideo {
                     videoView = drawer
                     scrubPreview = ScrubPreview(renderer: dock.renderer)
                     controls.onNext = { [weak self] in self?.playNextVideo() }
+                    controls.canDownload = { [weak self] in self?.playerDownload != nil }
+                    controls.onDownload = { [weak self] in
+                        if StreamDownload.shared.running { StreamDownload.shared.cancel(); return }
+                        guard let from = self?.playerDownload else { return }
+                        from.browser.download(from: from.tab, playing: from.video)
+                    }
                     controls.onBackdrop?() // a file that says it is made for passthrough
                     videoControlsNeedPlacement = true
                     lastPointerActivity = CACurrentMediaTime()
@@ -3682,6 +3698,7 @@ if !open, passthroughForVideo {
             Task { @MainActor in
                 let context = await b.requestContext(for: video)
                 log("[browser] watch in VR: \(video.src.absoluteString.prefix(120)) (\(video.width)×\(video.height))")
+                self.watchedVideo = (video, { [weak b] in b })
                 await self.video?.open(video.src, head: self.currentHead, cookies: context.cookies, headers: context.headers,
                                        nameHint: video.pageTitle, startAt: video.time)
             }

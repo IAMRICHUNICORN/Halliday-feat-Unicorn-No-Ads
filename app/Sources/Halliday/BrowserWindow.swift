@@ -483,8 +483,12 @@ final class BrowserWindow: NSObject {
             return
         }
         tab.webView.evaluateJavaScript("window.__hallidayVideos && __hallidayVideos.pause()", completionHandler: nil)
+        watchedTab = tab
         onWatchInVR?(video)
     }
+
+    /// The tab the VR player's video came from, for its "Download".
+    private(set) weak var watchedTab: BrowserTab?
 
     /// The page has a video, a stream (blob:) too.
     var hasMedia: Bool { active?.videosByFrame.values.contains { !$0.isEmpty } == true }
@@ -492,8 +496,14 @@ final class BrowserWindow: NSObject {
     /// Saves the page's main video to Downloads at the best quality the page shows; while a
     /// stream is being saved, stops that.
     func downloadVideo() {
-        if StreamDownload.shared.running { StreamDownload.shared.cancel(); return }
         guard let tab = active else { return }
+        download(from: tab)
+    }
+
+    /// The same for one tab; `playing` is the video the VR player took from it.
+    func download(from tab: BrowserTab, playing: PageVideo? = nil) {
+        if StreamDownload.shared.running { StreamDownload.shared.cancel(); return }
+        let title = playing?.pageTitle ?? tab.title
         Task { @MainActor in
             var reports: [VideoDownload.Frame] = []
             var origin: [String: URL] = [:]
@@ -503,7 +513,10 @@ final class BrowserWindow: NSObject {
                 reports.append(report)
                 for one in report.own.map(\.url) + report.links.map(\.url) + report.requests { origin[one] = URL(string: address) }
             }
-            switch VideoDownload.choose(reports, page: tab.webView.url) {
+            if let playing { origin[playing.src.absoluteString] = origin[playing.src.absoluteString] ?? playing.frame }
+            let choice = playing.map { VideoDownload.choosePlayed($0.src, height: $0.height, reports: reports, page: tab.webView.url) }
+                ?? VideoDownload.choose(reports, page: tab.webView.url)
+            switch choice {
             case .refused(let why):
                 onDownload?(why)
             case .file(let url):
@@ -520,12 +533,12 @@ final class BrowserWindow: NSObject {
                 }
                 let page = origin[url.absoluteString] ?? tab.webView.url
                 let video = PageVideo(src: url, width: 0, height: 0, duration: 0, time: 0, playing: false, area: 0,
-                                      pageTitle: tab.title, frame: page)
-                let context = await requestContext(for: video)
+                                      pageTitle: title, frame: page)
+                let context = await requestContext(for: video, in: tab)
                 var headers = context.headers
                 if let page, let scheme = page.scheme, let host = page.host { headers["Origin"] = "\(scheme)://\(host)" }
                 guard let request = UnicornRequest(url: url, headers: headers, cookies: context.cookies) else { return }
-                StreamDownload.shared.start(ffmpeg: ffmpeg, request: request, name: VideoDownload.fileName(tab.title)) { [weak self] said in
+                StreamDownload.shared.start(ffmpeg: ffmpeg, request: request, name: VideoDownload.fileName(title)) { [weak self] said in
                     self?.onDownload?(said)
                     self?.onChange?()
                 }
@@ -545,8 +558,8 @@ final class BrowserWindow: NSObject {
     }
 
     /// Cookies, Referer and user agent for fetching `video` the way the page does.
-    func requestContext(for video: PageVideo) async -> (cookies: [HTTPCookie], headers: [String: String]) {
-        guard let v = active?.webView else { return ([], [:]) }
+    func requestContext(for video: PageVideo, in tab: BrowserTab? = nil) async -> (cookies: [HTTPCookie], headers: [String: String]) {
+        guard let v = (tab ?? active)?.webView else { return ([], [:]) }
         let all = await v.configuration.websiteDataStore.httpCookieStore.allCookies()
         let host = video.src.host ?? ""
         let cookies = all.filter { c in

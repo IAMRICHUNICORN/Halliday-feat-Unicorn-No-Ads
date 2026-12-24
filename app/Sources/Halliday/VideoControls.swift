@@ -25,6 +25,9 @@ final class VideoControls: VRPanel {
     private(set) var viewOpen = false
     /// Plays the next video of the folder (the owner opens it).
     var onNext: (() -> Void)?
+    /// The video came from a page that can still be asked for its address.
+    var canDownload: (() -> Bool)?
+    var onDownload: (() -> Void)?
 
     // The picture at the place on the seek bar under the pointer (or held), for `ScrubPreview`.
     private(set) var preview: (time: Double, image: CGImage)?
@@ -85,6 +88,7 @@ final class VideoControls: VRPanel {
         /// The view is not as the file gave it (zoomed, keyed): the drawer's switch says so.
         var viewChanged = false
         var hasNext = false
+        var canDownload = false, downloading = false
     }
 
     private var model = Model() {
@@ -120,7 +124,9 @@ final class VideoControls: VRPanel {
         if pressed != "seek" { scrub = nil }
         model = Model(title: video.title, time: Int(scrub ?? video.time),
                       duration: Int(video.duration), playing: video.isPlaying, volume: Settings.shared.volume, viewOpen: viewOpen,
-                      viewChanged: abs(video.zoom - 1) > 0.01 || video.depth != 0 || video.backdrop != .off, hasNext: hasNext)
+                      viewChanged: abs(video.zoom - 1) > 0.01 || video.depth != 0 || video.backdrop != .off, hasNext: hasNext,
+                      canDownload: StreamDownload.shared.running || (Settings.shared.videoDownloadButton && canDownload?() == true),
+                      downloading: StreamDownload.shared.running)
     }
 
     /// Whether the folder has a video after this one (looked up once per video).
@@ -143,6 +149,7 @@ final class VideoControls: VRPanel {
         case "play": video.togglePlay()
         case "forward": video.seek(by: 10)
         case "next": onNext?()
+        case "download": onDownload?()
         case "view": viewOpen.toggle()
         case "zoomOut": video.zoom(by: -0.1)
         case "zoomIn": video.zoom(by: 0.1)
@@ -243,6 +250,12 @@ final class VideoControls: VRPanel {
         end -= 156
         if model.hasNext {
             iconButton(ctx, "next", "forward.end.fill", CGRect(x: end - 46, y: midY - 23, width: 46, height: 46), symbolSize: 15)
+            end -= 48
+        }
+        if model.canDownload {
+            iconButton(ctx, "download", model.downloading ? "xmark.circle" : "arrow.down.circle",
+                       CGRect(x: end - 46, y: midY - 23, width: 46, height: 46), symbolSize: 17,
+                       tint: model.downloading ? NightGlass.accent : nil)
             end -= 48
         }
         for (id, symbol) in [("forward", "goforward.10"), ("back", "gobackward.10")] {
