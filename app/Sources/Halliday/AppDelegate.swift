@@ -3402,6 +3402,8 @@ if !open, passthroughForVideo {
         let cinemaShown = updateCinema(wm)
         // In a page's full screen nothing else comes up: no dock, no browser's bar, no other bar.
         let full = cinema?.window
+        // Its picture loses the top 4 points: macOS draws a light line along a window's top edge.
+        for w in wm.windows { w.layer.trimTop = w.windowID == full ? 4 / Float(max(w.frame.height, 100)) : 0 }
         // A bar above every browser window (not in theater mode or while a page is in VR).
         var browserLayers: [QuadLayer] = []
         let inVR = browsers.contains { $0.xrActive }

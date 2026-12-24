@@ -13,3 +13,6 @@ grep -q 'PageCinema.controlsShown(' "$root/app/Sources/Halliday/AppDelegate.swif
 grep -q 'baseDimming = s.blackBackground ? 1 : s.dimming' "$root/app/Sources/Halliday/AppDelegate.swift"
 grep -q 'seeThrough = Settings.shared.blackBackground ? 0' "$root/app/Sources/Halliday/AppDelegate.swift"
 grep -q 'if resting { (renderer.saber, renderer.cursorDirection) = (nil, nil) }' "$root/app/Sources/Halliday/AppDelegate.swift"
+# No light line along the top of a full-screen page.
+grep -q 'w.layer.trimTop = w.windowID == full' "$root/app/Sources/Halliday/AppDelegate.swift"
+grep -q 'trimTop > 0 ? 0 : hoverAmount' "$root/app/Sources/Halliday/Renderer.swift"

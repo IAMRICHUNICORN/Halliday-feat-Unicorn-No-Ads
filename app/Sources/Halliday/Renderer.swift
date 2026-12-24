@@ -192,6 +192,9 @@ final class QuadLayer {
     /// Region of the texture this layer shows (x, y, width, height in 0..1). Windows show their
     /// part of the captured virtual display.
     var uvRect = SIMD4<Float>(0, 0, 1, 1)
+    /// A full-screen page: how much of its top is left out (of its height), and no hover glow.
+    /// Both drew a thin light line along its upper edge.
+    var trimTop: Float = 0
     /// 0 mono, 1 side by side, 2 top/bottom: stereo content shows each eye its half.
     var stereo: Int32 = 0
     /// Pixels across the shown region, if not the texture's full width × uvRect width (for mip
@@ -355,8 +358,8 @@ final class QuadLayer {
         return LayerData(
             layerFromWorld: worldFromLayer.inverse,
             size: SIMD4(width, height, pixelsAcross, Float(texture.mipmapLevelCount)),
-            uvRect: uvRect,
-            stereo: SIMD4(Float(stereo), opacity, hoverAmount, previousTexture == nil ? 1 : fade),
+            uvRect: SIMD4(uvRect.x, uvRect.y + uvRect.w * trimTop, uvRect.z, uvRect.w * (1 - trimTop)),
+            stereo: SIMD4(Float(stereo), opacity, trimTop > 0 ? 0 : hoverAmount, previousTexture == nil ? 1 : fade),
             shape: SIMD4(cornerPixels / max(pixelsAcross, 1) * width, glassRect == nil ? 0 : 1, glassRadius * width, castsShadow ? 1 : 0),
             glass: glassRect.map { g in
                 SIMD4((g.x + g.z / 2 - 0.5) * width, (0.5 - g.y - g.w / 2) * height, g.z * width / 2, g.w * height / 2)
