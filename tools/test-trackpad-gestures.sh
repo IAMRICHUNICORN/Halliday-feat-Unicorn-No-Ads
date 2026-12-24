@@ -9,3 +9,4 @@ xcrun swiftc -swift-version 6 -parse-as-library -module-cache-path "$repo_dir/bu
     -o "$repo_dir/build/tests/trackpad-gestures-tests"
 "$repo_dir/build/tests/trackpad-gestures-tests"
 grep -q "trackpadGestures.frame(" "$repo_dir/app/Sources/Halliday/AppDelegate.swift"
+grep -A6 "case .reset:" "$repo_dir/app/Sources/Halliday/AppDelegate.swift" | grep -q "recenterUI()"

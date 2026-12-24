@@ -46,7 +46,7 @@ enum ControlsGuide {
                 Entry(input: "X", does: "Close the video"),
                 Entry(input: "Trackpad · two fingers pressed", does: "Slide up or down to tilt the picture"),
                 Entry(input: "Trackpad · three fingers", does: "Spread or pinch to zoom"),
-                Entry(input: "Trackpad · triple tap", does: "Zoom and tilt back to the start"),
+                Entry(input: "Trackpad · triple tap", does: "Default view: zoom, tilt, 3D, and centred ahead"),
               ]),
         Topic(id: "games", name: "In a game", symbol: "figure.walk",
               note: "In a Windows VR game or an app made for a standalone headset, the controllers are the game's hands.",

@@ -164,6 +164,9 @@ final class SideComfortDriver {
     private var seen: UInt32 = 0
     private var reading = false
 
+    /// Lets a held 2D go.
+    func reset() { (comfort, held) = (SideComfort(), false) }
+
     func update(renderer: Renderer, headset: Headset?, head: HeadPose) {
         let sphere = renderer.videoSphere
         guard Settings.shared.sideComfort, let sphere, sphere.stereo != 0 else {

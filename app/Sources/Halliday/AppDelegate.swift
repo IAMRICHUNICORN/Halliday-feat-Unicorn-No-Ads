@@ -3768,7 +3768,12 @@ if !open, passthroughForVideo {
             switch action {
             case .tilt(let pitch): video.tilt(yaw: 0, pitch: pitch)
             case .zoom(let step): video.zoom(by: step)
-            case .reset: video.resetView()
+            case .reset:
+                // The whole default view: the picture's settings, 3D again if 2D was held, and
+                // straight ahead where the head now looks.
+                video.resetView()
+                sideComfort.reset()
+                recenterUI()
             }
         }
     }
