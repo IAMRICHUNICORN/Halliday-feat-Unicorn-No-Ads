@@ -488,7 +488,7 @@ final class VideoPlayer {
                 var narrowed: (AVURLAsset, StreamMaster)?
                 if Settings.shared.bestStreamSound {
                     narrowed = await StreamMaster.asset(url: url, headers: headers, cookies: cookies)
-                    log(narrowed == nil ? "[sound] the stream's own qualities" : "[sound] best sound: one quality, up to 720p")
+                    log(narrowed == nil ? "[sound] the stream's own qualities" : "[sound] best sound: one quality, up to \(StreamSound.height)p")
                 }
                 clock = narrowed?.0 ?? AVURLAsset(url: url, options: options)
                 master = narrowed?.1

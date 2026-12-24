@@ -141,7 +141,7 @@ final class Settings {
         didSet { defaults.set(soundVolume, forKey: "soundVolume"); changed() }
     }
 
-    /// Halliday's master volume (0 … 1, a fifth until the user sets it): videos, Quest apps and
+    /// Halliday's master volume (0 … 1, a fifth at every start): videos, Quest apps and
     /// the interface sounds all play at it. It is Halliday's own, so it also works on outputs
     /// the Mac can't turn down (the headset's sound over DisplayPort plays at full); there the
     /// Mac's volume keys change it.
@@ -338,7 +338,7 @@ final class Settings {
         vrPageEye = Self.vrPageSizes.contains(defaults.integer(forKey: "vrPageEye")) ? defaults.integer(forKey: "vrPageEye") : 1440
         reduceMotion = defaults.bool(forKey: "reduceMotion")
         brightness = min(max(defaults.object(forKey: "brightness") as? Float ?? 1, Self.brightnessRange.lowerBound), 1)
-        volume = min(max(defaults.object(forKey: "volume") as? Float ?? 0.2, 0), 1)
+        volume = 0.2  // every start, whatever it was left at
         gameSystemAudio = defaults.object(forKey: "gameSystemAudio") as? Bool ?? true
         gamePerformanceHUD = defaults.object(forKey: "gamePerformanceHUD") as? Bool ?? false
         let savedRefresh = defaults.integer(forKey: "headsetRefreshHz")

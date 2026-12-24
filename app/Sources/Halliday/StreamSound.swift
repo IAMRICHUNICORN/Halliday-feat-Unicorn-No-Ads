@@ -2,10 +2,10 @@ import Foundation
 
 /// Which quality AVPlayer plays when it is only the sound of a stream (FFmpeg decodes the
 /// picture). The lowest may carry much worse sound (measured: mono 51 kbit/s at 240p, stereo
-/// 132 at 720p), and AVPlayer stays low by itself whatever limit it is given: with "Best sound"
-/// it is handed a master playlist holding one quality only, the largest up to 720p.
+/// 132 at 720p, 165 at 1440p and 2160p), and AVPlayer stays low by itself whatever limit it is given: with "Best sound"
+/// it is handed a master playlist holding one quality only, the largest up to 1440p, the lowest with the best sound.
 enum StreamSound {
-    static let height = 720
+    static let height = 1440
 
     /// `master` narrowed to that one quality, its addresses made absolute (subtitles and
     /// separate sound stay listed). Nil: nothing to narrow.
