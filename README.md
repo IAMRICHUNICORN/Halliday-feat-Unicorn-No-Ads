@@ -16,6 +16,14 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 
 ## Changes in this fork
 
+**3.0 (2026-12-24)**
+- **One download** for a web video: the player takes its picture and sound from the same stream; the sound quality can be chosen
+- **Full screen** button under a browser window: the page's player is stretched and only the way back and the volume stay under it
+- Separate volumes: the browser's own (the page's level at start), and Halliday's for videos and games (20 % at start, a gentler curve)
+- A changed setting no longer moves the windows; recentering does
+- **Side comfort** for 3D video, changing at a blink, with eye calibration in the headset
+- **Sharp**: bicubic enlargement for video around the viewer, a switch in the View drawer
+
 **2.0 GOLDEN (2026-12-23)**
 - A **Smooth** switch in the player's View drawer, for videos FFmpeg decodes (off by default; experimental, no measured improvement yet)
 - No Mac windows are captured while a video or a photo has the view
