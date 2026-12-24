@@ -10,6 +10,8 @@
 
 ## About this fork
 
+**Fork author: [IAMRICHUNICORN](https://github.com/IAMRICHUNICORN).**
+
 This is a fork of [Halliday](https://github.com/ThiagoTelho/halliday) by [Thiago Telho](https://github.com/ThiagoTelho), who wrote the platform. The description after these two sections is of his work, unless it says otherwise. The libav player comes from UNICORN VR 0.4, a fork of [GAV PSVR2 Player](https://github.com/GAVProject/gav-psvr2-player-mac) by Andrey Gerasimov. Ad blocking uses public filter lists and Brave's [adblock-rust](https://github.com/brave/adblock-rust). Licences: [LICENSE](LICENSE) and [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app download is provided.
