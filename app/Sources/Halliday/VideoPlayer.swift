@@ -81,18 +81,22 @@ final class VideoPlayer {
         Settings.shared.sharpVideo.toggle()
         if format.projection != 3, target != nil { updateSphere() }
     }
-    /// Side comfort: off, soft edges, switching, and off again. Kept for the next video.
-    /// Returns what it now is.
+    /// Side comfort: off, at a blink, soft edges, switching, and off again. Kept for the next
+    /// video. Returns what it now is.
     func cycleSideComfort() -> String {
         let settings = Settings.shared
         if !settings.sideComfort {
-            (settings.sideComfortSoft, settings.sideComfort) = (true, true)
+            (settings.sideComfortSoft, settings.sideComfortMasked, settings.sideComfort) = (false, true, true)
+            return "at a blink"
+        } else if !settings.sideComfortSoft && settings.sideComfortMasked {
+            settings.sideComfortSoft = true
+            return "soft edges"
         } else if settings.sideComfortSoft {
-            settings.sideComfortSoft = false
-        } else {
-            settings.sideComfort = false
+            (settings.sideComfortSoft, settings.sideComfortMasked) = (false, false)
+            return "switching"
         }
-        return !settings.sideComfort ? "off" : settings.sideComfortSoft ? "soft edges" : "switching"
+        settings.sideComfort = false
+        return "off"
     }
     /// FFmpeg decodes this video's picture: "Smooth" acts only then.
     var canSmooth: Bool {

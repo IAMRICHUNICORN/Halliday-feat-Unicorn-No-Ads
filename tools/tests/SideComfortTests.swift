@@ -43,6 +43,33 @@ import Foundation
         look(&c, 1, head: 30, eyes: 12)
         check(c.flatten == 1, "head and eyes add up")
 
+        // "At a blink": the change waits for a moment it is not seen, and is then whole.
+        var m = SideComfort()
+        m.masked = true
+        look(&m, 1, eyes: 0)
+        /// Drifts the eyes to `to` slowly (30 degrees a second).
+        func drift(_ from: Double, _ to: Double) {
+            var yaw = from
+            while abs(yaw - to) > 0.25 {
+                yaw += to > from ? 0.25 : -0.25
+                now += 1.0 / 120
+                _ = m.tick(now: now, eyeYaw: yaw) { $0 }
+            }
+        }
+        drift(0, 30)
+        check(m.flatten == 0, "slowly to the side, eyes open: still 3D")
+        look(&m, 0.1, eyes: nil)
+        check(m.flatten == 1, "the blink: flat, whole")
+        look(&m, 0.3, eyes: 30)
+        drift(30, 0)
+        check(m.flatten == 1, "slowly back: waits")
+        look(&m, 2.0, eyes: 0)
+        check(m.flatten > 0 && m.flatten < 1, "no blink for long: a slow fade")
+        look(&m, 1, eyes: 0)
+        check(m.flatten == 0, "and it ends in 3D")
+        look(&m, 0.05, eyes: 35)
+        check(m.flatten == 1, "a fast look aside hides the change")
+
         if failures > 0 { print("\(failures) failed"); exit(1) }
         print("side comfort: ok")
     }

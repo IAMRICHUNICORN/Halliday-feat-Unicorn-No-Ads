@@ -188,6 +188,7 @@ final class SideComfortDriver {
                 (eyeYaw, eyePitch) = (yaw, pitch)
             }
         }
+        comfort.masked = Settings.shared.sideComfortMasked
         let flatten = comfort.tick(now: CACurrentMediaTime(), eyeYaw: eyeYaw) { eyes in
             // Where the look falls in the video, as the shader turns it.
             let yaw = Float(eyes * .pi / 180), pitch = Float(eyePitch * .pi / 180)
