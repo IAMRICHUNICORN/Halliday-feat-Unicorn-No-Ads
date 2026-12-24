@@ -49,6 +49,8 @@ struct SideComfort {
     /// With `masked`: a blink aside makes it flat, only three quick blinks bring 3D back.
     var hold = false
     private var blinks: [Double] = []
+    /// Three blinks have just let go of a held 2D: the choice goes back to "Blink".
+    private(set) var released = false
     private var blinked = false
 
     /// 0: 3D as the video is; 1: both eyes see the left picture.
@@ -92,7 +94,7 @@ struct SideComfort {
         if hold {
             blinks = blinks.filter { now - $0 < Self.quick } + [now]
             if flat, blinks.count >= 3 {
-                (flat, blinks) = (false, [])
+                (flat, blinks, released) = (false, [], true)
             } else if !flat, side > Self.eyesOut || look > Self.lookOut {
                 (flat, blinks) = (true, [])
             }

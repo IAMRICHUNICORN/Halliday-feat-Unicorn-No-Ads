@@ -81,7 +81,7 @@ import Foundation
         blink()
         blink()
         blink()
-        check(h.flatten == 0, "three quick blinks: 3D")
+        check(h.flatten == 0 && h.released, "three quick blinks: 3D, and back to Blink")
 
         if failures > 0 { print("\(failures) failed"); exit(1) }
         print("side comfort: ok")

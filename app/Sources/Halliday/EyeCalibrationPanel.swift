@@ -200,6 +200,7 @@ final class SideComfortDriver {
             return Double(atan2(v.x, -v.z)) * 180 / .pi
         }
         renderer.videoFlatten = Float(flatten)
+        if comfort.released { Settings.shared.sideComfortHold = false }
     }
 
     private func stop(_ headset: Headset?) {

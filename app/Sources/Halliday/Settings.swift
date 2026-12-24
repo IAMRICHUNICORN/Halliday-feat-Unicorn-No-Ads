@@ -370,12 +370,13 @@ final class Settings {
         smoothVideo = defaults.bool(forKey: "smoothVideo")
         sharpVideo = defaults.bool(forKey: "sharpVideo")
         streamDirectSound = defaults.bool(forKey: "streamDirectSound")
-        sideComfort = true  // every start, at a blink
+        // The eyes' choice is kept as it was chosen; at a blink until one is.
+        sideComfort = defaults.object(forKey: "sideComfort") as? Bool ?? true
         // On at every start: WebKit's own full screen slides the page off the view in VR.
         pageFullscreenInWindow = true
-        sideComfortSoft = false
-        sideComfortMasked = true
-        sideComfortHold = false
+        sideComfortSoft = defaults.bool(forKey: "sideComfortSoft")
+        sideComfortMasked = defaults.object(forKey: "sideComfortMasked") as? Bool ?? true
+        sideComfortHold = defaults.bool(forKey: "sideComfortHold")
         adBlock = defaults.object(forKey: "adBlock") as? Bool ?? true
         adAllowedSites = defaults.stringArray(forKey: "adAllowedSites") ?? []
         ownPlayerSites = defaults.stringArray(forKey: "ownPlayerSites") ?? []
