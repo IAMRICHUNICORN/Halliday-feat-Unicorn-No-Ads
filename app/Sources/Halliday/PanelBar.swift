@@ -67,7 +67,9 @@ final class PanelBar: VRPanel {
         var tooltip: (String, CGFloat)?
         var items = [("close", "xmark", "Close window")]
         if canSendBack { items.append(("back", "arrow.uturn.backward", "Send back to the Mac")) }
-        for (id, symbol, label) in items {
+        // A page's full screen has two things under it: the way back and the volume.
+        let alone = hasVolume && pageFullscreen == true
+        for (id, symbol, label) in items where !alone {
             let rect = CGRect(x: x, y: y, width: Self.button, height: Self.button)
             NightGlass.fill(ctx, rect.insetBy(dx: 2, dy: 2), radius: Self.button / 2, color: NightGlass.solidGlass)
             iconButton(ctx, id, symbol, rect, symbolSize: 13, quiet: true)
@@ -77,19 +79,21 @@ final class PanelBar: VRPanel {
 
         // Handle: a pill; brighter under the saber, accent while held.
         let hit = CGRect(x: Self.margin + side + 10, y: y, width: Self.handleHit.width, height: Self.handleHit.height)
-        control("grab", hit)
-        let active = grabbed || pressed == "grab"
-        let grow: CGFloat = active || hovered == "grab" ? 2 : 0
-        let pill = CGRect(x: hit.midX - Self.handle.width / 2 - grow * 2, y: hit.midY - Self.handle.height / 2 - grow / 2,
-                          width: Self.handle.width + grow * 4, height: Self.handle.height + grow)
-        NightGlass.fill(ctx, pill, radius: pill.height / 2,
-                        color: active ? NightGlass.accent : NSColor(white: 1, alpha: hovered == "grab" ? 0.85 : 0.55))
+        if !alone {
+            control("grab", hit)
+            let active = grabbed || pressed == "grab"
+            let grow: CGFloat = active || hovered == "grab" ? 2 : 0
+            let pill = CGRect(x: hit.midX - Self.handle.width / 2 - grow * 2, y: hit.midY - Self.handle.height / 2 - grow / 2,
+                              width: Self.handle.width + grow * 4, height: Self.handle.height + grow)
+            NightGlass.fill(ctx, pill, radius: pill.height / 2,
+                            color: active ? NightGlass.accent : NSColor(white: 1, alpha: hovered == "grab" ? 0.85 : 0.55))
+        }
 
         // Large, to be hit easily: everything left of the handle that the close button leaves.
         if hasVolume, let full = pageFullscreen {
-            let start = Self.margin + buttonsWidth + 10
+            let start = alone ? Self.margin : Self.margin + buttonsWidth + 10
             button(ctx, "full", full ? "Exit full screen" : "Full screen",
-                   CGRect(x: start, y: y, width: Self.margin + side - start, height: Self.button),
+                   CGRect(x: start, y: y, width: (alone ? hit.maxX : Self.margin + side) - start, height: Self.button),
                    symbol: full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
         }
 
