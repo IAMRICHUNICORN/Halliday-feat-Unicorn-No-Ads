@@ -16,6 +16,14 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 
 ## Changes in this fork
 
+**3.1 (2026-12-24)**
+- **Black background**: a moon button under a browser window and a switch in quick settings
+- A full-screen page can be resized by its bottom corners
+- The mouse's pointer is drawn only while it moves
+- The player's eyes button lists Side comfort's choices, and the chosen one is kept
+- At a blink, **three quick blinks aside hold 2D**; three more let go
+- A thin light line along the top of a full-screen page is cut off (not confirmed in the headset)
+
 **3.0 (2026-12-24)**
 - **One download** for a web video: the player takes its picture and sound from the same stream; the sound quality can be chosen
 - **Full screen** button under a browser window: the page's player is stretched and only the way back and the volume stay under it
