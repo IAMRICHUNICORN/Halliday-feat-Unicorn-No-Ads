@@ -57,7 +57,11 @@ final class StreamAudio: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard !stopped, time.isFinite else { return }
-        renderer.volume = volume
+        let gain = SoundFollow.gain(volume: volume)
+        if gain != renderer.volume {
+            renderer.volume = gain
+            log("[sound] one download: volume \(Int((volume * 100).rounded())) %, gain \(renderer.volume)")
+        }
         if SoundFollow.correct(sound: synchronizer.currentTime().seconds, video: time,
                                soundRate: synchronizer.rate, videoRate: rate) {
             synchronizer.setRate(rate, time: CMTime(seconds: time, preferredTimescale: 48_000))
