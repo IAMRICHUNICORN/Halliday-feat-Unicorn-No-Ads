@@ -745,7 +745,8 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   (`bringAskerForward`, with a notice in the headset), then asks 0.4 s later, at most every 20 s
   per permission. `PromptWatch` also looks once a second, while the headset is connected, for any
   of macOS's question windows off the Mac's screen and moves it there (`PromptPlacement`,
-  `tools/test-prompt-placement.sh`). Never call `CGRequestScreenCaptureAccess` or a prompting
+  `tools/test-prompt-placement.sh`). It doesn't look while a playing video is all there is to see:
+  the window list once a second cost the headset refreshes (seen worn 2026-12-26). Never call `CGRequestScreenCaptureAccess` or a prompting
   `AXIsProcessTrustedWithOptions` anywhere else (decided 2026-11-16).
   Folders macOS guards (Desktop, Documents, Downloads, iCloud Drive, disks under /Volumes) are
   asked for at a program's first read of one, and the read waits for the answer: with the headset

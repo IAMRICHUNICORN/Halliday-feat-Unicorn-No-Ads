@@ -14,6 +14,10 @@ enum PromptPlacement {
         "SecurityAgent", "com.apple.SecurityAgent",
     ]
 
+    /// Whether to go through the window list now. Not while a playing video is all there is to
+    /// see: the look, once a second, cost the headset refreshes and the video stuttered.
+    static func watches(videoPlaying: Bool, interfaceShown: Bool) -> Bool { !videoPlaying || interfaceShown }
+
     static func isPrompt(owner: String, bundle: String?, frame: CGRect) -> Bool {
         (owners.contains(owner) || bundle.map(owners.contains) == true) && frame.width >= 200 && frame.height >= 80
     }

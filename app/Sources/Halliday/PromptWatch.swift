@@ -17,6 +17,8 @@ final class PromptWatch {
     private var timer: Timer?
     private var busy = false
     private var announced: Set<UInt32> = []
+    /// Asked at each tick (PromptPlacement.watches).
+    var allowed: (() -> Bool)?
 
     func start() {
         guard timer == nil else { return }
@@ -26,7 +28,7 @@ final class PromptWatch {
     }
 
     private func tick() {
-        guard !busy, Permissions.shared.askerIsElsewhere?() == true, let mac = Self.macScreen() else { return }
+        guard !busy, allowed?() != false, Permissions.shared.askerIsElsewhere?() == true, let mac = Self.macScreen() else { return }
         busy = true
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let found = Self.moveStrays(to: mac)

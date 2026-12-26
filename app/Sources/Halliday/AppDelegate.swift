@@ -746,6 +746,10 @@ if !open, passthroughForVideo {
         }
         Permissions.shared.askerIsElsewhere = { [weak self] in self.map { $0.onHeadset || $0.desktopMode } ?? false }
         // A question that lands out of sight, whatever raised it, is brought to the Mac's screen.
+        promptWatch.allowed = { [weak self] in
+            guard let self else { return false }
+            return PromptPlacement.watches(videoPlaying: video?.isPlaying == true, interfaceShown: chromeShown)
+        }
         if !testRun { promptWatch.start() }
         // Updates (opt-in): Sparkle's window would land on the headset's display, so while the headset
         // is connected an update found is said in the headset and installed from the companion.
