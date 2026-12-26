@@ -41,8 +41,8 @@ static float3 direct_video(float2 at, float eye, constant SceneUniforms &u, text
     float2 uv;
     if (kind == 3) {
         float theta = acos(clamp(-v.z, -1.0, 1.0));
-        float r = theta / (u.videoParams.z * 0.5) * 0.5;
-        if (r > 0.5) return float3(0.0);
+        if (theta > u.videoParams.z * 0.5) return float3(0.0);
+        float r = fisheye_radius(theta, u.videoParams.z, u.videoAlign.z);
         float phi = atan2(v.y, v.x);
         uv = float2(0.5 + r * cos(phi), 0.5 - r * sin(phi));
     } else {

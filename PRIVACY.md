@@ -33,7 +33,7 @@ Everything Halliday keeps is a plain file in your user folder. Nothing is synced
 
 | What | Where |
 |---|---|
-| Settings, window places, layouts, video resume points, the eye alignment you set for a 3D video of your own (the file's path and two angles), Home favourites, how you hold each Sense controller (its tilt), the height you set for yourself in games; for Games, your yes to setting games up, which games are VR games, the containers Halliday set up, and each game's last launch (when, how long, or why it stopped); the sites you let show their ads in the browser, and those whose VR button you gave to Halliday's player (never from a private tab) | `~/Library/Preferences/app.halliday.Halliday.plist` |
+| Settings, window places, layouts, video resume points, the eye alignment you set for a 3D video of your own (the file's path and two angles) and the lens you chose for a fisheye one, Home favourites, how you hold each Sense controller (its tilt), the height you set for yourself in games; for Games, your yes to setting games up, which games are VR games, the containers Halliday set up, and each game's last launch (when, how long, or why it stopped); the sites you let show their ads in the browser, and those whose VR button you gave to Halliday's player (never from a private tab) | `~/Library/Preferences/app.halliday.Halliday.plist` |
 | The eye calibration, if you make one: twelve numbers and how far off they were. Where you look is read only while calibrating, and while a 3D video plays with Side comfort on; it is not kept | `~/Library/Preferences/app.halliday.Halliday.plist` |
 | Browser history and bookmarks | `~/Library/Application Support/Halliday/browser.json` |
 | Notes | `~/Library/Application Support/Halliday/Notes/` |

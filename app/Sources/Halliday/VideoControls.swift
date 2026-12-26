@@ -124,7 +124,7 @@ final class VideoControls: VRPanel {
         if pressed != "seek" { scrub = nil }
         model = Model(title: video.title, time: Int(scrub ?? video.time),
                       duration: Int(video.duration), playing: video.isPlaying, volume: Settings.shared.volume, viewOpen: viewOpen,
-                      viewChanged: abs(video.zoom - 1) > 0.01 || video.depth != 0 || !video.align.isZero || video.backdrop != .off, hasNext: hasNext,
+                      viewChanged: abs(video.zoom - 1) > 0.01 || video.depth != 0 || !video.align.isZero || (video.format.projection == 2 && !video.lens.isAsFiled) || video.backdrop != .off, hasNext: hasNext,
                       canDownload: StreamDownload.shared.running || (Settings.shared.videoDownloadButton && canDownload?() == true),
                       downloading: StreamDownload.shared.running)
     }
@@ -160,6 +160,16 @@ final class VideoControls: VRPanel {
         case "tiltLess": video.realign(roll: -1)
         case "tiltMore": video.realign(roll: 1)
         case "alignReset": video.resetAlign()
+        case let id where id.hasPrefix("lensAngle:"):
+            guard let angle = Float(id.dropFirst(10)) else { break }
+            var lens = video.lens
+            lens.angle = angle
+            video.setLens(lens)
+        case let id where id.hasPrefix("lensCurve:"):
+            guard let raw = Int32(id.dropFirst(10)), let curve = VideoLens.Curve(rawValue: raw) else { break }
+            var lens = video.lens
+            lens.curve = curve
+            video.setLens(lens)
         case "backdrop":
             video.cycleBackdrop()
             onInfo?(video.backdrop == .off ? "Passthrough video: off"
@@ -298,6 +308,10 @@ final class VideoViewPanel: VRPanel {
         var align: VideoAlign?
         /// Its controls are out, in place of the drawer's others.
         var pickingAlign = false
+        /// A fisheye video's lens (nil: not a fisheye), and the angle its file says.
+        var lens: VideoLens?
+        var filedAngle = 0
+        var pickingLens = false
         var backdrop: VideoPlayer.Backdrop?
         var projection = "", stereo = ""
         var subtitles: String?, audio: String?
@@ -328,7 +342,7 @@ final class VideoViewPanel: VRPanel {
 
     private static let margin: CGFloat = 24
     private static let height: CGFloat = 72
-    private static let width: CGFloat = VideoControls.width + 148
+    private static let width: CGFloat = VideoControls.width + 196
     private var glassRect: CGRect { CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height) }
 
     init(renderer: Renderer, video: VideoPlayer) {
@@ -345,6 +359,10 @@ final class VideoViewPanel: VRPanel {
             if id.hasPrefix("quality:") { model.picking = false }
             if id == "align" || id == "alignClose" {
                 model.pickingAlign = id == "align"
+                return
+            }
+            if id == "lens" || id == "lensClose" {
+                model.pickingLens = id == "lens"
                 return
             }
             if id == "sound" || id == "soundClose" {
@@ -369,6 +387,9 @@ final class VideoViewPanel: VRPanel {
                       depth: video.format.stereo != 0 && video.format.projection != 3 ? video.depth : nil,
                       align: video.format.stereo != 0 && video.format.projection != 3 ? video.align : nil,
                       pickingAlign: model.pickingAlign && video.format.stereo != 0 && video.format.projection != 3,
+                      lens: video.format.projection == 2 ? video.lens : nil,
+                      filedAngle: Int(video.format.fisheye_fov_deg),
+                      pickingLens: model.pickingLens && video.format.projection == 2,
                       backdrop: video.format.projection == 3 ? nil : video.backdrop,
                       projection: VideoPlayer.projectionName(video.format.projection),
                       stereo: ["2D", "3D SBS", "3D TB"][Int(max(0, min(2, video.format.stereo)))],
@@ -420,6 +441,26 @@ final class VideoViewPanel: VRPanel {
             let w = NightGlass.textSize("Reset", style: .label).width + 28
             button(ctx, "alignReset", "Reset", CGRect(x: x, y: y + 2, width: w, height: 40))
             iconButton(ctx, "alignClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
+            return
+        }
+        if model.pickingLens, let lens = model.lens {
+            // How wide the lens sees, then how its circle is laid out.
+            var choices: [(id: String, label: String, selected: Bool)] = [(id: "lensAngle:0", label: "File's \(model.filedAngle)°", selected: lens.angle == 0)]
+            for angle in VideoLens.angles {
+                choices.append((id: "lensAngle:\(angle.degrees)", label: angle.label, selected: lens.angle == angle.degrees))
+            }
+            for choice in choices {
+                let w = NightGlass.textSize(choice.label, style: .label).width + 24
+                button(ctx, choice.id, choice.label, CGRect(x: x, y: y + 2, width: w, height: 40), selected: choice.selected)
+                x += w + 6
+            }
+            x += 18
+            for curve in VideoLens.Curve.allCases {
+                let w = NightGlass.textSize(curve.label, style: .label).width + 24
+                button(ctx, "lensCurve:\(curve.rawValue)", curve.label, CGRect(x: x, y: y + 2, width: w, height: 40), selected: lens.curve == curve)
+                x += w + 6
+            }
+            iconButton(ctx, "lensClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
             return
         }
         if model.pickingSound {
@@ -483,6 +524,11 @@ final class VideoViewPanel: VRPanel {
             let w = NightGlass.textSize(label, style: .label).width + 28
             button(ctx, id, label, CGRect(x: x, y: y + 2, width: w, height: 40))
             x += w + 8
+        }
+        if let lens = model.lens {
+            iconButton(ctx, "lens", "camera.aperture", CGRect(x: x, y: y, width: 40, height: 44), symbolSize: 15,
+                       tint: lens.isAsFiled ? nil : NightGlass.accent)
+            x += 48
         }
         if let quality = model.quality {
             let w = NightGlass.textSize(quality, style: .label).width + 28

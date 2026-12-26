@@ -1154,6 +1154,11 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   set, kept for each local file. Both `scene_fs` and `DirectVideoShader.swift` apply it, and less
   of it where Side comfort gives the right eye the left picture. Test:
   `tools/test-video-align.sh`. Not tried on the headset yet.
+- "Lens" (the view drawer, fisheye videos; `VideoLens.swift`): the angle (180/190/200/220°, or
+  what the file says) and the curve (even = equidistant, equisolid, stereographic), kept for each
+  local file; as the file says until chosen. Textbook curves, not measurements of any lens. The
+  shader's `fisheye_radius` repeats `VideoLens.radius`. Test: `tools/test-video-lens.sh`. Not
+  tried on the headset yet.
 - Eyes (docs/eye-tracking.md): "Calibrate eyes" (`EyeCalibration.swift`, `EyeCalibrationPanel.swift`)
   and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, on by default, at a blink;
   "soft edges", z below zero, is fixed in the video and switches nothing).

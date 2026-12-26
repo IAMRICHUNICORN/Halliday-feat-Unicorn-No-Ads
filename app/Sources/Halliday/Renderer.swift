@@ -56,7 +56,8 @@ struct SceneUniforms {
     /// w < 0 retains the common-camera desktop fallback.
     var projShiftOther: SIMD4<Float>
     var eyeShape: SIMD4<Float>
-    /// x, y: the right eye's picture moved up and turned, radians (VideoAlign.swift).
+    /// x, y: the right eye's picture moved up and turned, radians (VideoAlign.swift); z: a
+    /// fisheye's curve (VideoLens.swift).
     var videoAlign: SIMD4<Float>
 }
 
@@ -95,6 +96,8 @@ struct VideoSphere {
     var depth: Float = 0
     /// Radians the right eye's picture is moved up (x) and turned (y) (VideoAlign.swift).
     var align: SIMD2<Float> = .zero
+    /// A fisheye's curve (VideoLens.Curve).
+    var curve: Int32 = 0
     /// Enlarged with the bicubic filter ("Sharp").
     var sharp = false
     /// Sampled by the lens pass itself while nothing else is in view ("Direct").
@@ -1064,7 +1067,7 @@ final class Renderer {
             projFromWorldOther: submittedOther.map { simd_float4x4($0.orientation.inverse) } ?? matrix_identity_float4x4,
             projShiftOther: submittedOther.map { SIMD4(projectionOrigin - $0.position, Self.reprojectionDepth) } ?? SIMD4(0, 0, 0, -1),
             eyeShape: SIMD4(desktop == nil && eyeShaped ? 1 : 0, 0, 0, 0),
-            videoAlign: SIMD4(sphere?.align.x ?? 0, sphere?.align.y ?? 0, 0, 0))
+            videoAlign: SIMD4(sphere?.align.x ?? 0, sphere?.align.y ?? 0, Float(sphere?.curve ?? 0), 0))
     }
 
     // --- Passthrough (ROADMAP W11 E.4) ---

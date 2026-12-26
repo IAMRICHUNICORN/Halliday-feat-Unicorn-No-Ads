@@ -54,7 +54,7 @@ struct SceneUniforms {
     float4x4 projFromWorldOther;
     float4 projShiftOther;   // w < 0: legacy desktop fallback uses the common camera
     float4 eyeShape;         // x: 1 = the eye picture is lens-shaped (`eye_tangent`), 0 = an even grid of the image plane
-    float4 videoAlign;       // x, y: the right eye's picture moved up and turned to meet the left's, radians (VideoAlign.swift)
+    float4 videoAlign;       // x, y: the right eye's picture moved up and turned to meet the left's, radians (VideoAlign.swift); z: a fisheye's curve (VideoLens.swift)
 };
 
 // The eye picture's shape (ROADMAP W19.13). An even grid of the image plane spends its pixels
@@ -98,6 +98,16 @@ static float2 fisheye_pixel(float3 c, float4x4 m, float k2, thread float &inside
 // fitted from a still room seen both ways (295 · (1 − e^(−raw/103.5)), in levels).
 // "Sharp": a video enlarged with a Catmull-Rom filter in five bilinear samples (the corners
 // left out), kept inside `lo`..`hi` so that one eye's picture never borrows the other's.
+// How far from a fisheye circle's middle (0.5 at its edge) a ray `theta` off the lens's axis
+// falls, for a lens seeing `fov` (radians). `curve`: 0 even (equidistant), 1 equisolid,
+// 2 stereographic. Repeats `VideoLens.radius`.
+static float fisheye_radius(float theta, float fov, float curve) {
+    float half_fov = fov * 0.5;
+    if (curve > 1.5) return 0.5 * tan(theta * 0.5) / tan(half_fov * 0.5);
+    if (curve > 0.5) return 0.5 * sin(theta * 0.5) / sin(half_fov * 0.5);
+    return theta / half_fov * 0.5;
+}
+
 static float3 sharp_video(texture2d<float> tex, sampler smp, float2 uv, float2 lo, float2 hi) {
     float2 size = float2(tex.get_width(), tex.get_height());
     float2 pos = uv * size;
@@ -1001,10 +1011,10 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
         if (kind == 3) {
             // Fisheye (equidistant): angle from the lens axis maps linearly to radius.
             float theta = acos(clamp(-v.z, -1.0, 1.0));
-            float r = theta / (u.videoParams.z * 0.5) * 0.5;
+            float r = fisheye_radius(theta, u.videoParams.z, u.videoAlign.z);
             float phi = atan2(v.y, v.x);
             uv = float2(0.5 + r * cos(phi), 0.5 - r * sin(phi));
-            outside = r > 0.5;
+            outside = theta > u.videoParams.z * 0.5;
         } else {
             float lon = atan2(v.x, -v.z);
             float lat = asin(clamp(v.y, -1.0, 1.0));
