@@ -18,6 +18,18 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 
 ## Changes in this fork
 
+**3.4 (2026-12-26)**, details in [docs/releases/3.4.md](docs/releases/3.4.md) (not yet confirmed in the headset)
+- **Direct** (on by default): video around the viewer is sampled once, by the lens
+  pass itself, while nothing else is in view; a switch in the View drawer
+- **Side comfort** is on by default, changing at a blink
+- At a start the headset shows "RICH UNICORN RELEASE 3.4" on black for five seconds, then the
+  menu; the background stays off until quick settings bring it back
+- macOS's permission questions are moved to the Mac's screen
+- **Measure IPD** (a trial), in Eye tracking settings
+- **Align** for 3D video: the right eye's picture moved up or down and turned
+- **Lens** for fisheye video: the angle and the curve
+- The log says how many refreshes each video picture was on the display
+
 **3.2 (2026-12-24)**, the whole list in [docs/releases/3.2.md](docs/releases/3.2.md)
 - Ad blocking: the lists' scripts run on all sites (not only YouTube), pop-up windows are blocked, and the companion can update the lists and take your own filters (not tried in the headset yet)
 - Download button for a page's video: the best quality the page shows, into Downloads (not YouTube, not protected streams). The same button is on the VR player's bar for a video opened with "Watch in VR"
@@ -38,11 +50,6 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 - A changed setting no longer moves the windows; recentering does
 - **Side comfort** for 3D video, changing at a blink, with eye calibration in the headset
 - **Sharp**: bicubic enlargement for video around the viewer, a switch in the View drawer
-- **Direct** (on by default): video around the viewer is sampled once, by the lens
-  pass itself, while nothing else is in view; a switch in the View drawer
-- At a start the headset shows "RICH UNICORN RELEASE 3.4" on black for five seconds, then the
-  menu; the background stays off until quick settings bring it back
-- **Side comfort** is on by default, changing at a blink
 
 **2.0 GOLDEN (2026-12-23)**
 - A **Smooth** switch in the player's View drawer, for videos FFmpeg decodes (off by default; experimental, no measured improvement yet)

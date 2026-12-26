@@ -62,7 +62,7 @@ final class Settings {
         didSet { defaults.set(sharpVideo, forKey: "sharpVideo"); changed() }
     }
     /// The video player's "Direct": a video around the viewer sampled by the lens pass itself
-    /// (`DirectVideoPolicy`). A trial, off until chosen.
+    /// (`DirectVideoPolicy`). On until switched off.
     var directVideo: Bool {
         didSet { defaults.set(directVideo, forKey: "directVideo"); changed() }
     }
