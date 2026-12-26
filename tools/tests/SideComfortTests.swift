@@ -19,6 +19,7 @@ import Foundation
     }
 
     static func main() {
+        check(!SideComfort.onByDefault, "off until the wearer chooses it: a 3D video stays 3D")
         var c = SideComfort()
         look(&c, 1, eyes: 0)
         check(c.flatten == 0, "ahead: 3D")

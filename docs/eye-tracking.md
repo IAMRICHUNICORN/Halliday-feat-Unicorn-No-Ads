@@ -31,7 +31,7 @@ looking around. Esc ends it. Where someone looked is not kept. Pure part: `EyeCa
 
 ## Side comfort
 
-The eyes button goes through off, "at a blink", "soft edges" and "switching". "At a blink" changes
+It is off until chosen (`SideComfort.onByDefault`); a choice once made is kept. The eyes button goes through off, "at a blink", "soft edges" and "switching". "At a blink" changes
 only while the eyes are closed: look aside and nothing happens, blink and it changes; the same
 back. So the wearer chooses the moment. Soft edges (what the Settings
 switch turns on unless "switching" was chosen) needs no eye tracking: the video is 3D up to 45
