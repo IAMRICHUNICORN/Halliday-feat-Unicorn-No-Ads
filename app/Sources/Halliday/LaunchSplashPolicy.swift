@@ -1,9 +1,9 @@
-// What a start of Halliday looks like since 3.3: the headset shows a line of text on black for a
+// What a start of Halliday looks like since 3.4: the headset shows a line of text on black for a
 // few seconds, then the menu; and the release's own defaults are applied once.
 // Pure (no AppKit), so `tools/test-launch-splash.sh` runs it.
 
 struct LaunchSplashPolicy {
-    static let text = "RICH UNICORN RELEASE 3.3"
+    static let text = "RICH UNICORN RELEASE 3.4"
     /// Seconds the text stays, counted from the headset being worn.
     static let seconds = 5.0
     /// With the headset never reported worn the menu comes anyway after this long.
@@ -34,7 +34,7 @@ struct LaunchSplashPolicy {
 /// Choices kept from the trials would hide the release's new defaults: they are forgotten once.
 /// What is chosen afterwards is kept as usual.
 enum ReleaseDefaults {
-    static let marker = "defaultsOfRelease33"
+    static let marker = "defaultsOfRelease34"
     static let keys = ["sideComfort", "sideComfortSoft", "sideComfortMasked", "directVideo"]
 
     static func keysToForget(applied: Bool) -> [String] { applied ? [] : keys }

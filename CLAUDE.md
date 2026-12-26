@@ -1146,7 +1146,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   log says which. Test: `tools/test-direct-video.sh`. Works on the headset (2026-12-25); no
   difference in the picture was seen.
 - A start (`LaunchSplashPolicy.swift`, `LaunchSplashPanel.swift`, `tools/test-launch-splash.sh`):
-  black background (`blackBackground` is on at every start), "RICH UNICORN RELEASE 3.3" for five
+  black background (`blackBackground` is on at every start), "RICH UNICORN RELEASE 3.4" for five
   seconds from the headset being worn, then the dock and Home. `ReleaseDefaults` forgets the
   trials' stored choices once. Not tried on the headset yet.
 - Eyes (docs/eye-tracking.md): "Calibrate eyes" (`EyeCalibration.swift`, `EyeCalibrationPanel.swift`)

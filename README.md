@@ -40,7 +40,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 - **Sharp**: bicubic enlargement for video around the viewer, a switch in the View drawer
 - **Direct** (on by default): video around the viewer is sampled once, by the lens
   pass itself, while nothing else is in view; a switch in the View drawer
-- At a start the headset shows "RICH UNICORN RELEASE 3.3" on black for five seconds, then the
+- At a start the headset shows "RICH UNICORN RELEASE 3.4" on black for five seconds, then the
   menu; the background stays off until quick settings bring it back
 - **Side comfort** is on by default, changing at a blink
 

@@ -16,7 +16,7 @@ struct LaunchSplashPolicyTests {
         check(!never.tick(now: 30, worn: false) && !never.active, "never worn: the menu comes anyway")
         var off = LaunchSplashPolicy(active: false)
         check(!off.tick(now: 0, worn: true) && !off.active, "test runs have none")
-        check(LaunchSplashPolicy.text == "RICH UNICORN RELEASE 3.3", "the text")
+        check(LaunchSplashPolicy.text == "RICH UNICORN RELEASE 3.4", "the text")
         check(ReleaseDefaults.keysToForget(applied: false).contains("directVideo"), "trial choices forgotten once")
         check(ReleaseDefaults.keysToForget(applied: true).isEmpty, "later choices kept")
     }
