@@ -153,6 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     private var homeWasShown = false
     private var eyeCalibration: EyeCalibrationScreen?
     private let sideComfort = SideComfortDriver()
+    private let promptWatch = PromptWatch()
     private var firstWear = FirstWear()
     /// Each browser window's tabs, toolbar and address bar, above its page (by window number).
     private var browserBars: [Int: BrowserBar] = [:]
@@ -743,6 +744,8 @@ if !open, passthroughForVideo {
             if self.onHeadset { self.notify("macOS is asking on your Mac's screen: take off the headset to answer", kind: .warning, seconds: 10) }
         }
         Permissions.shared.askerIsElsewhere = { [weak self] in self.map { $0.onHeadset || $0.desktopMode } ?? false }
+        // A question that lands out of sight, whatever raised it, is brought to the Mac's screen.
+        if !testRun { promptWatch.start() }
         // Updates (opt-in): Sparkle's window would land on the headset's display, so while the headset
         // is connected an update found is said in the headset and installed from the companion.
         Updates.shared.onHeadset = Permissions.shared.askerIsElsewhere

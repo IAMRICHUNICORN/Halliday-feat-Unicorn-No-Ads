@@ -743,7 +743,9 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   System Settings where Halliday's active window is, which in VR is the headset's display, where
   nobody can answer; `request` first puts the companion in front on the Mac's screen
   (`bringAskerForward`, with a notice in the headset), then asks 0.4 s later, at most every 20 s
-  per permission. Never call `CGRequestScreenCaptureAccess` or a prompting
+  per permission. `PromptWatch` also looks once a second, while the headset is connected, for any
+  of macOS's question windows off the Mac's screen and moves it there (`PromptPlacement`,
+  `tools/test-prompt-placement.sh`). Never call `CGRequestScreenCaptureAccess` or a prompting
   `AXIsProcessTrustedWithOptions` anywhere else (decided 2026-11-16).
   Folders macOS guards (Desktop, Documents, Downloads, iCloud Drive, disks under /Volumes) are
   asked for at a program's first read of one, and the read waits for the answer: with the headset
