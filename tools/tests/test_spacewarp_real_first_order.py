@@ -53,7 +53,7 @@ presenter = (ROOT / "app/Sources/Halliday/IndependentLensPresenter.swift").read_
 checks["prediction_result_bound_to_completed_scene_sequence"] = all(value in presenter for value in (
     "predictionGuard.sequence == nativeSequence", "!predictionGuard.hasPredictionAfterGPUCompletion", "value.generated = false"))
 checks["renderer_binds_ticket_without_waiting"] = all(value in text for value in (
-    "scenePredictionGuard = processor.currentPredictionGuard", "predictionGuard: scenePredictionGuard", "completedScene.ending(at: cb.gpuEndTime)"))
+    "scenePredictionGuard = processor.currentPredictionGuard", "predictionGuard: scenePredictionGuard", "completedScene.ending(at: cb.gpuEndTime,"))
 result = {"scope": "CPU production source-order contract; no GPU, game, or headset measurement",
           "checks": checks, "passed": all(checks.values())}
 if len(sys.argv) > 1:

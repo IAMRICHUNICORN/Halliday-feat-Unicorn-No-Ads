@@ -11,7 +11,7 @@ windows = (root / "windows-openxr/src/control.cpp").read_text()
 space = (root / "windows-openxr/src/space.cpp").read_text()
 
 assert app.count("poseFrame: .senseAim") == 1
-assert "orientation: GameControllerAlignment.senseOrientation(senseAim(hand, sensePredicted(state)), pointerMountRadians: senseTilt[hand] ?? SenseAimDefaults.tilt)" in " ".join(app.split())
+assert "let gameAim = GameControllerAlignment.senseOrientation(senseAim(hand, predicted.orientation, atTime: predicted.targetSeconds), pointerMountRadians: senseTilt[hand] ?? SenseAimDefaults.tilt)" in " ".join(app.split())
 assert "senseGameMountDegrees: Float = 50.2703 + 39 - 39.4" in alignment
 assert "var poseFrame: GameControllerPoseFrame = .legacy" in bridge
 assert "var controllerFrames = [GameControllerPoseFrame.legacy, .legacy]" in bridge
