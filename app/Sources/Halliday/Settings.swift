@@ -61,6 +61,11 @@ final class Settings {
     var sharpVideo: Bool {
         didSet { defaults.set(sharpVideo, forKey: "sharpVideo"); changed() }
     }
+    /// The video player's "Direct": a video around the viewer sampled by the lens pass itself
+    /// (`DirectVideoPolicy`). A trial, off until chosen.
+    var directVideo: Bool {
+        didSet { defaults.set(directVideo, forKey: "directVideo"); changed() }
+    }
     /// "One download": FFmpeg plays a stream's sound from the picture's own segments.
     var streamDirectSound: Bool {
         didSet { defaults.set(streamDirectSound, forKey: "streamDirectSound"); changed() }
@@ -380,6 +385,7 @@ final class Settings {
         drawPages = defaults.bool(forKey: "drawPages")
         smoothVideo = defaults.bool(forKey: "smoothVideo")
         sharpVideo = defaults.bool(forKey: "sharpVideo")
+        directVideo = defaults.bool(forKey: "directVideo")
         streamDirectSound = defaults.bool(forKey: "streamDirectSound")
         // The eyes' choice is kept as it was chosen; at a blink until one is.
         sideComfort = defaults.object(forKey: "sideComfort") as? Bool ?? SideComfort.onByDefault

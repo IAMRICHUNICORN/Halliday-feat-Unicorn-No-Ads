@@ -38,6 +38,8 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 - A changed setting no longer moves the windows; recentering does
 - **Side comfort** for 3D video, changing at a blink, with eye calibration in the headset
 - **Sharp**: bicubic enlargement for video around the viewer, a switch in the View drawer
+- **Direct** (a trial, off by default): video around the viewer is sampled once, by the lens
+  pass itself, while nothing else is in view; a switch in the View drawer
 
 **2.0 GOLDEN (2026-12-23)**
 - A **Smooth** switch in the player's View drawer, for videos FFmpeg decodes (off by default; experimental, no measured improvement yet)

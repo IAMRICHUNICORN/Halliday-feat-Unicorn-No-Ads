@@ -93,6 +93,8 @@ struct VideoSphere {
     var depth: Float = 0
     /// Enlarged with the bicubic filter ("Sharp").
     var sharp = false
+    /// Sampled by the lens pass itself while nothing else is in view ("Direct").
+    var direct = false
     /// A video made for passthrough: rgb the backdrop's colour, w 1 = keyed by it, 2 = by
     /// darkness (0: an ordinary video). The room shows there while passthrough is on.
     var key: SIMD4<Float> = .zero
@@ -869,6 +871,7 @@ final class Renderer {
     /// Distance between the eyes in meters.
     var ipd: Float = 0.064
     let stats = FrameStats()
+    private var directPipeline: MTLRenderPipelineState?
     private let startTime = CACurrentMediaTime()
 
     /// Per-eye render size. The lenses magnify the center, so render above panel resolution.
@@ -901,6 +904,7 @@ final class Renderer {
         meshDepthState = device.makeDepthStencilState(descriptor: ds)
         distortPipeline = try pipeline("distort_vs", "distort_fs", format: .bgra8Unorm)
         passthroughPipeline = try pipeline("fullscreen_vs", "passthrough_fs", format: .bgra8Unorm)
+        directPipeline = Renderer.makeDirectPipeline(device: device)
 
         let sd = MTLSamplerDescriptor()
         sd.minFilter = .linear; sd.magFilter = .linear; sd.mipFilter = .linear
@@ -922,6 +926,56 @@ final class Renderer {
         eyeTexture = t
         completedSceneTextures = [nil, nil, nil]
         retirePresentation()
+    }
+
+    /// "Direct" (DirectVideoShader.swift), compiled apart: nil, and the app is as without it.
+    private static func makeDirectPipeline(device: MTLDevice) -> MTLRenderPipelineState? {
+        do {
+            let library = try device.makeLibrary(source: shaderSource + directVideoShaderSource, options: nil)
+            let d = MTLRenderPipelineDescriptor()
+            d.vertexFunction = library.makeFunction(name: "distort_vs")
+            d.fragmentFunction = library.makeFunction(name: "direct_video_fs")
+            d.colorAttachments[0].pixelFormat = .bgra8Unorm
+            return try device.makeRenderPipelineState(descriptor: d)
+        } catch {
+            log("[video] direct: not available, \(error)")
+            return nil
+        }
+    }
+
+    /// This frame's video for the lens pass, when `DirectVideoPolicy` allows: its picture copied
+    /// into the slot's own texture, on the queue that wrote it.
+    private func prepareDirect(slot: Int, head: HeadPose, shownLayers: [QuadLayer], cb: MTLCommandBuffer) -> DirectVideo? {
+        let policy = DirectVideoPolicy(
+            wanted: videoSphere?.direct == true,
+            keyed: (videoSphere?.key ?? .zero) != .zero,
+            panels: shownLayers.contains { $0.shown || $0.presence > 0 },
+            pointer: saber != nil || cursorDirection != nil,
+            underInterface: videoUnderInterface,
+            recentering: recenterProgress > 0,
+            game: gameLayers != nil || gameAway > 0 || projection != nil || gameFade.w > 0 || gameBackgroundFade.w > 0,
+            passthrough: cameraPicture != nil && seeThrough > 0)
+        let blocker = directPipeline == nil ? "not available" : policy.blocker
+        // Said when it changes, and only while the switch is on.
+        let state = videoSphere?.direct == true ? blocker ?? "on" : nil
+        if state != directState {
+            directState = state
+            if let state { log("[video] direct: \(state == "on" ? "on" : "waits (\(state))")") }
+        }
+        guard blocker == nil, let source = videoSphere?.texture else { return nil }
+        if directTextures[slot].map({ $0.width != source.width || $0.height != source.height || $0.pixelFormat != source.pixelFormat }) ?? true {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: source.pixelFormat, width: source.width, height: source.height, mipmapped: false)
+            d.usage = [.shaderRead]
+            d.storageMode = .private
+            directTextures[slot] = device.makeTexture(descriptor: d)
+        }
+        guard let copy = directTextures[slot], let blit = cb.makeBlitCommandEncoder() else { return nil }
+        blit.copy(from: source, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
+                  sourceSize: MTLSize(width: source.width, height: source.height, depth: 1),
+                  to: copy, destinationSlice: 0, destinationLevel: 0, destinationOrigin: MTLOrigin(x: 0, y: 0, z: 0))
+        blit.endEncoding()
+        let eyes = [Eye.left, .right].map { uniforms(eye: $0, head: head, layerCount: 0, highlight: nil, desktop: nil) }
+        return DirectVideo(texture: copy, uniforms: eyes)
     }
 
     private static func makeEyeTexture(device: MTLDevice, eyeSize: Int) throws -> MTLTexture {
@@ -1108,7 +1162,8 @@ final class Renderer {
     }
 
     /// The scene (both eyes, or the desktop view) into its texture, encoded into `cb`.
-    private func drawScene(head: HeadPose, calibration: [Float], cb: MTLCommandBuffer, output target: (width: Int, height: Int))
+    private func drawScene(head: HeadPose, calibration: [Float], cb: MTLCommandBuffer, output target: (width: Int, height: Int),
+                           directSlot: Int? = nil)
         -> (MTLTexture, (width: Int, height: Int)?, Bool) {
         updateMeshes(calibration: calibration)
         scenePredictionGuard = nil
@@ -1186,6 +1241,9 @@ final class Renderer {
         let desktop = desktopView && sceneTexture !== eyeTexture ? (width: sceneTexture.width, height: sceneTexture.height) : nil
         // 1a. The 3D place's geometry, per eye, into color and distance targets the scene pass reads.
         if surroundingsVisible, let scene = scene3D { drawGeometry(scene, cb: cb, head: head, target: sceneTexture, desktop: desktop) }
+        // "Direct": the eye picture is not drawn at all; the lens pass samples the video.
+        pendingDirect = directSlot.flatMap { prepareDirect(slot: $0, head: head, shownLayers: shownLayers, cb: cb) }
+        if pendingDirect != nil { return (sceneTexture, desktop, true) }
         let sp = MTLRenderPassDescriptor()
         sp.colorAttachments[0].texture = sceneTexture
         sp.colorAttachments[0].loadAction = .dontCare
@@ -1250,6 +1308,9 @@ final class Renderer {
     var displayPulseFeedback = CompositorPulseFeedback()
     private lazy var independentPresenter = IndependentLensPresenter(clock: presentationClock, queue: lensQueue)
     private var completedSceneTextures: [MTLTexture?] = [nil, nil, nil]
+    private var directTextures: [MTLTexture?] = [nil, nil, nil]
+    private var pendingDirect: DirectVideo?
+    private var directState: String?
     private var sceneWrite: CompositorScenePolicy.Write?
     private var admissionPrepared = false
     private var independentPresentationActive = false
@@ -1365,7 +1426,7 @@ final class Renderer {
         gpuDone = nil // physical pulses own their fresh completion identity
         let lens = Lens(queue: lensCommandQueue ?? queue, pipeline: distortPipeline,
                         passthrough: passthroughPipeline, sampler: sampler, meshes: meshes,
-                        hud: performanceHUD.image, ipd: ipd, shaped: eyeShaped)
+                        hud: performanceHUD.image, ipd: ipd, shaped: eyeShaped, directPipeline: directPipeline)
         let epoch = presentationClock.epoch, latch = lateLatch, feedback = displayPulseFeedback
         presenter.configureRefresh(displayPulseDriver, offsetNs: displayPulseOffsetNs, epoch: epoch,
             output: output ?? .init(layer: layer, presenting: nil), lens: lens, latch: latch, pose: pose,
@@ -1388,13 +1449,16 @@ final class Renderer {
         let size = layer.drawableSize
         let generatedBefore = spacewarpGeneratedFrames
         let (scene, _, encoded) = drawScene(head: head, calibration: calibration, cb: cb,
-            output: (Int(size.width), Int(size.height)))
+            output: (Int(size.width), Int(size.height)), directSlot: ticket.slot)
         eyeTexture = normal
         let started = Int64(begin * 1e9)
-        let completedScene = IndependentLensPresenter.Scene(texture: scene, rendered: rendered,
+        var offered = IndependentLensPresenter.Scene(texture: scene, rendered: rendered,
             startedNs: started, ended: 0, nativeSequence: projection?.imageSequence ?? 0,
             generated: spacewarpGeneratedFrames > generatedBefore, trackingGeneration: head.trackingGeneration, predictionGuard: scenePredictionGuard,
             imagePresented: onPerformancePresented)
+        offered.directVideo = pendingDirect
+        pendingDirect = nil
+        let completedScene = offered
         cb.label = "Admitted compositor scene"
         cb.addCompletedHandler { cb in
             let successful = encoded && cb.status == .completed && cb.gpuEndTime > 0
@@ -1432,9 +1496,11 @@ final class Renderer {
         var ipd: Float = 0.063
         /// The scene's eye pictures are lens-shaped (as the scene pass drew them).
         var shaped = false
+        var directPipeline: MTLRenderPipelineState? = nil
 
         @discardableResult
-        func encode(into cb: MTLCommandBuffer, target: MTLTexture, scene: MTLTexture, warp: LensWarp) -> Bool {
+        func encode(into cb: MTLCommandBuffer, target: MTLTexture, scene: MTLTexture, warp: LensWarp,
+                    direct: DirectVideo? = nil) -> Bool {
             let dp = MTLRenderPassDescriptor()
             dp.colorAttachments[0].texture = target
             dp.colorAttachments[0].loadAction = .clear
@@ -1448,7 +1514,15 @@ final class Renderer {
             enc.setFragmentBytes(&overlay, length: 2 * MemoryLayout<SIMD4<Float>>.stride, index: 0)
             enc.setFragmentSamplerState(sampler, index: 0)
             if let meshes {
-                enc.setRenderPipelineState(pipeline)
+                if let direct, let directPipeline {
+                    enc.setRenderPipelineState(directPipeline)
+                    enc.setFragmentTexture(direct.texture, index: 0)
+                    enc.setFragmentTexture(hud?.texture ?? direct.texture, index: 1)
+                    var uniforms = direct.uniforms
+                    enc.setFragmentBytes(&uniforms, length: uniforms.count * MemoryLayout<SceneUniforms>.stride, index: 1)
+                } else {
+                    enc.setRenderPipelineState(pipeline)
+                }
                 var w = warp
                 w.shape.x = shaped ? 1 : 0
                 enc.setVertexBytes(&w, length: MemoryLayout<LensWarp>.stride, index: 2)

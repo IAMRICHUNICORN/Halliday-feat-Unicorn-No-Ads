@@ -182,6 +182,9 @@ final class VideoControls: VRPanel {
             Settings.shared.streamDirectSound = false
             video.setSoundQuality(height)
             onInfo?(was ? "Sound of \(height)p: open the video again" : "Sound of \(height)p")
+        case "direct":
+            video.toggleDirect()
+            onInfo?("Direct: \(Settings.shared.directVideo ? "on" : "off")")
         case "sharp":
             video.toggleSharp()
             onInfo?("Sharp: \(Settings.shared.sharpVideo ? "on" : "off")")
@@ -296,6 +299,8 @@ final class VideoViewPanel: VRPanel {
         var smooth: Bool?
         /// "Sharp" on or off (nil: a flat screen, where it doesn't act).
         var sharp: Bool?
+        /// "Direct" on or off (nil: a flat screen, where it doesn't act).
+        var direct: Bool?
         /// What the eyes do ("Side comfort"; nil: not a 3D video around the viewer).
         var comfort: SideComfort.Mode?
         /// The quality the sound is from (nil: not a stream with several).
@@ -314,12 +319,13 @@ final class VideoViewPanel: VRPanel {
 
     private static let margin: CGFloat = 24
     private static let height: CGFloat = 72
-    private var glassRect: CGRect { CGRect(x: Self.margin, y: Self.margin, width: VideoControls.width, height: Self.height) }
+    private static let width: CGFloat = VideoControls.width + 100
+    private var glassRect: CGRect { CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height) }
 
     init(renderer: Renderer, video: VideoPlayer) {
         self.video = video
-        let size = CGSize(width: VideoControls.width + 2 * Self.margin, height: Self.height + 2 * Self.margin)
-        super.init(renderer: renderer, size: size, surface: CGRect(x: Self.margin, y: Self.margin, width: VideoControls.width, height: Self.height))
+        let size = CGSize(width: Self.width + 2 * Self.margin, height: Self.height + 2 * Self.margin)
+        super.init(renderer: renderer, size: size, surface: CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height))
         onActivate = { [weak self] id in
             guard let self else { return }
             // The quality's button brings out the list; a choice from it, or its cross, puts it away.
@@ -355,6 +361,7 @@ final class VideoViewPanel: VRPanel {
                       quality: video.qualities.count > 1 ? "\(video.quality)p" : nil,
                       qualities: video.qualities, smooth: video.canSmooth ? Settings.shared.smoothVideo : nil,
                       sharp: video.format.projection == 3 ? nil : Settings.shared.sharpVideo,
+                      direct: video.format.projection == 3 ? nil : Settings.shared.directVideo,
                       comfort: video.format.stereo != 0 && video.format.projection != 3 ? video.sideComfortMode : nil,
                       sound: video.soundChoice,
                       picking: model.picking && video.qualities == model.qualities,
@@ -453,6 +460,11 @@ final class VideoViewPanel: VRPanel {
         if let sharp = model.sharp {
             let w = NightGlass.textSize("Sharp", style: .label).width + 28
             button(ctx, "sharp", "Sharp", CGRect(x: end - w, y: y + 2, width: w, height: 40), kind: sharp ? .main : .plain)
+            end -= w + 8
+        }
+        if let direct = model.direct {
+            let w = NightGlass.textSize("Direct", style: .label).width + 28
+            button(ctx, "direct", "Direct", CGRect(x: end - w, y: y + 2, width: w, height: 40), kind: direct ? .main : .plain)
             end -= w + 8
         }
         if model.sound != nil {

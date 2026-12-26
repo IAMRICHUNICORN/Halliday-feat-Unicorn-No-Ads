@@ -18,6 +18,8 @@ final class IndependentLensPresenter: @unchecked Sendable {
         var imagePresented: (@Sendable (UInt64, Bool, Double, UInt64) -> Void)? = nil
         /// The scene's own GPU time (s), for FrameTrace's account of the frames before a hitch.
         var gpuTime: Double = 0
+        /// The video for the lens pass to sample instead of `texture` ("Direct").
+        var directVideo: DirectVideo? = nil
         func ending(at time: Double, gpuTime: Double = 0) -> Scene {
             var value = self; value.ended = time; value.gpuTime = gpuTime
             if let predictionGuard, predictionGuard.sequence == nativeSequence,
@@ -148,7 +150,8 @@ final class IndependentLensPresenter: @unchecked Sendable {
             drawableWait: now - began, pose: { _ in sample }, scanDuration: work.request.scanDuration,
             trackingGeneration: work.scene.trackingGeneration)
         guard work.request.lens.encode(into: cb, target: drawable.texture,
-                                       scene: work.scene.texture, warp: warp) else { return }
+                                       scene: work.scene.texture, warp: warp,
+                                       direct: work.scene.directVideo) else { return }
         let committed = CACurrentMediaTime()
         let timing = CompositorPresentationTelemetry.Frame(epoch: epoch, pulse: work.request.pulse.id,
             scene: work.lease.scene, nativeSequence: work.scene.nativeSequence, generated: work.scene.generated,

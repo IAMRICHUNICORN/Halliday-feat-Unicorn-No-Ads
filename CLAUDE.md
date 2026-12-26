@@ -1137,6 +1137,12 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   `Settings.sharpVideo`): the sphere is sampled with a five-sample Catmull-Rom (`sharp_video`)
   instead of bilinear; it costs GPU time in the scene pass (`scene=` in `[stat]`). Test:
   `tools/test-sharp-video.sh`. Not judged on the headset yet.
+- "Direct" (the view drawer, videos around the viewer only, off by default,
+  `Settings.directVideo`): while the video is all there is to see (`DirectVideoPolicy`), no eye
+  picture is drawn; the lens pass samples a copy of the video (`DirectVideoShader.swift`, a Metal
+  library of its own; its mapping repeats `scene_fs`'s: keep in step). With controls, a panel,
+  subtitles, the pointer, passthrough or a game, the ordinary drawing. `[video] direct:` in the
+  log says which. Test: `tools/test-direct-video.sh`. Not tried on the headset yet.
 - Eyes (docs/eye-tracking.md): "Calibrate eyes" (`EyeCalibration.swift`, `EyeCalibrationPanel.swift`)
   and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, off by default;
   "soft edges", z below zero, is fixed in the video and switches nothing).

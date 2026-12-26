@@ -122,6 +122,12 @@ final class VideoPlayer {
         }
     }
 
+    /// "Direct" on or off, kept for the next video.
+    func toggleDirect() {
+        Settings.shared.directVideo.toggle()
+        if format.projection != 3, target != nil { updateSphere() }
+    }
+
     /// "Sharp" on or off, kept for the next video.
     func toggleSharp() {
         Settings.shared.sharpVideo.toggle()
@@ -895,6 +901,7 @@ final class VideoPlayer {
                                            fisheyeFovDeg: format.fisheye_fov_deg, orientation: sphereOrientation,
                                            tilt: simd_quatf(angle: tiltYaw, axis: [0, 1, 0]) * simd_quatf(angle: tiltPitch, axis: [1, 0, 0]), zoom: zoom,
                                            depth: depth, sharp: Settings.shared.sharpVideo,
+                                           direct: Settings.shared.directVideo,
                                            key: backdrop == .auto ? SIMD4(found?.color ?? .zero, 6) : backdrop.key,
                                            keyFit: backdrop == .auto ? SIMD4(found?.near ?? 0, found?.far ?? 0, found?.luma ?? 1, 0) : .zero)
     }
