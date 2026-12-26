@@ -41,7 +41,7 @@ enum ControlsGuide {
                 Entry(input: "Stick", does: "Turn where straight ahead looks in a video around you"),
                 Entry(input: "PS · hold", does: "Recenter the video, and undo the stick's turn"),
                 Entry(input: "Space", does: "Play or pause"),
-                Entry(input: "← / →", does: "Back or forward 10 seconds"),
+                Entry(input: "← / →", does: "Back or forward 10 seconds. With Align open, all four arrows align the eyes"),
                 Entry(input: "F · G · C", does: "Projection · 2D or 3D layout · subtitles"),
                 Entry(input: "X", does: "Close the video"),
                 Entry(input: "Trackpad · two fingers pressed", does: "Slide up or down to tilt the picture"),

@@ -3573,13 +3573,15 @@ if !open, passthroughForVideo {
             }
             // A resting controller points somewhere too, often at the dock under the hands:
             // only the mouse's pointer holds them up by lying on them.
-            let busy = pointerDown || quickSettingsOpen || fileBrowserOpen || launcherOpen || settingsOpen || picker?.isOpen == true
+            let aligning = aligningVideo
+            let busy = pointerDown || aligning || quickSettingsOpen || fileBrowserOpen || launcherOpen || settingsOpen || picker?.isOpen == true
                 || (!senseHasPointer && (controls.hovered != nil || dock.hovered != nil || videoView?.hovered != nil))
             chromeVisible = !chromeDismissed && (video?.isPlaying != true || busy || now - lastPointerActivity < 2)
             chromeShown = chromeVisible
             // A 3D video under the interface is shown flat and dimmed: its depth fought the
             // panels drawn over it (things of the video nearer than the bar, yet behind it).
-            renderer?.videoUnderInterface = chromeVisible
+            // Not while aligning the eyes: the change has to be seen.
+            renderer?.videoUnderInterface = chromeVisible && !aligning
             controlLayers = shown(controls, chromeVisible) + shown(videoView, chromeVisible && controls.viewOpen)
                 + shown(scrubPreview, chromeVisible && controls.preview != nil)
                 + shown(subtitles, subtitles?.text != nil)
@@ -5086,6 +5088,22 @@ if !open, passthroughForVideo {
         let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.gamemac.www")
             ?? URL(fileURLWithPath: "/Applications/GameHub.app")
         launch(AppLauncher.App(id: "mac:gamehub", name: "GameHub", url: url, symbol: nil))
+    }
+
+    /// Align's row is open over a video, with nothing else over it: the video stays in 3D under
+    /// it (so the change is seen), the row doesn't hide by itself, and the arrow keys set the
+    /// alignment instead of seeking (VideoAlign.swift).
+    private var aligningVideo: Bool {
+        guard videoControls?.viewOpen == true, videoView?.isAligning == true, !chromeDismissed else { return false }
+        return !(quickSettingsOpen || fileBrowserOpen || launcherOpen || settingsOpen || keyboardOpen || picker?.isOpen == true)
+    }
+
+    /// An arrow key while aligning; false: the key is someone else's.
+    func alignKey(_ code: UInt16) -> Bool {
+        guard aligningVideo, let step = VideoAlign.step(forKey: code) else { return false }
+        video?.realign(vertical: step.vertical, roll: step.roll)
+        lastVideoControlsRefresh = 0
+        return true
     }
 
     /// A key while a game presents: the emulated controllers' (Space, Tab, arrows; Shift: left hand).

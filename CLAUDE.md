@@ -1152,7 +1152,9 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
 - "Align" (the view drawer, 3D videos around the viewer; `VideoAlign.swift`, `videoAlign`): the
   right eye's picture moved up or down and turned, ±3° in quarters, to meet the left's; zero until
   set, kept for each local file. Both `scene_fs` and `DirectVideoShader.swift` apply it, and less
-  of it where Side comfort gives the right eye the left picture. Test:
+  of it where Side comfort gives the right eye the left picture. While its row is open the video
+  stays in 3D under the controls, they don't hide by themselves, and the arrow keys set it
+  (↑ ↓ height, ← → turn) instead of seeking (`AppDelegate.aligningVideo`, `alignKey`). Test:
   `tools/test-video-align.sh`. Not tried on the headset yet.
 - "Lens" (the view drawer, fisheye videos; `VideoLens.swift`): the angle (180/190/200/220°, or
   what the file says) and the curve (even = equidistant, equisolid, stereographic), kept for each

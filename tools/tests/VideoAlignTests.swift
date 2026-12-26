@@ -21,6 +21,11 @@ struct VideoAlignTests {
         check(all.isEmpty, "a file put back as filmed is forgotten")
         for i in 0...VideoAlign.kept { all = VideoAlign.storing(a, for: "/\(i)", at: Double(i), in: all) }
         check(all.count == VideoAlign.kept && all["/0"] == nil && all["/1"] != nil, "the oldest is forgotten first")
+        for (code, vertical, roll) in [(UInt16(126), 1, 0), (125, -1, 0), (123, 0, 1), (124, 0, -1)] {
+            let step = VideoAlign.step(forKey: code)
+            check(step?.vertical == vertical && step?.roll == roll, "arrow \(code)")
+        }
+        check(VideoAlign.step(forKey: 49) == nil, "Space is not an arrow")
         print("video align ok")
     }
 }

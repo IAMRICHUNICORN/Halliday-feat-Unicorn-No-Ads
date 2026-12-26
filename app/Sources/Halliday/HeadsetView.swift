@@ -599,6 +599,8 @@ final class HeadsetView: NSView {
             if !event.isARepeat { (NSApp.delegate as? AppDelegate)?.recenterHold(began: true) }
             return
         }
+        // With Align's row open the four arrows are its.
+        if (NSApp.delegate as? AppDelegate)?.alignKey(event.keyCode) == true { return }
         // Arrow keys arrive as private-use characters: map them to ← →.
         if event.keyCode == 123 { (NSApp.delegate as? AppDelegate)?.handleKey("\u{2190}"); return }
         if event.keyCode == 124 { (NSApp.delegate as? AppDelegate)?.handleKey("\u{2192}"); return }

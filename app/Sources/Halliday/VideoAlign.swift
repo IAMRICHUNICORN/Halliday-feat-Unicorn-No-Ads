@@ -26,6 +26,18 @@ struct VideoAlign: Equatable {
                    roll: Self.clamped(roll + Float(turns) * Self.step))
     }
 
+    /// The step an arrow key takes while Align's row is open (Mac key codes): ↑ and ↓ move the
+    /// right eye's picture, ← turns it counter-clockwise and → clockwise. nil: not an arrow.
+    static func step(forKey code: UInt16) -> (vertical: Int, roll: Int)? {
+        switch code {
+        case 126: (1, 0)
+        case 125: (-1, 0)
+        case 123: (0, 1)
+        case 124: (0, -1)
+        default: nil
+        }
+    }
+
     static func label(_ degrees: Float) -> String {
         degrees == 0 ? "0°" : "\(degrees > 0 ? "+" : "−")\(abs(degrees))°"
     }

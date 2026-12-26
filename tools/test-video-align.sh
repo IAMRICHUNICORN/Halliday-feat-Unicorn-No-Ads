@@ -12,3 +12,6 @@ xcrun swiftc -swift-version 6 -parse-as-library -module-cache-path "$root/build/
 grep -q "u.videoAlign" "$root/app/Sources/Halliday/Shaders.swift"
 grep -q "u.videoAlign" "$root/app/Sources/Halliday/DirectVideoShader.swift"
 grep -q "sphere?.align.x" "$root/app/Sources/Halliday/Renderer.swift"
+# Under Align's row the video stays in 3D, and the arrows are its.
+grep -q "videoUnderInterface = chromeVisible && !aligning" "$root/app/Sources/Halliday/AppDelegate.swift"
+grep -q "alignKey(event.keyCode)" "$root/app/Sources/Halliday/HeadsetView.swift"

@@ -344,6 +344,9 @@ final class VideoViewPanel: VRPanel {
         didSet { if model != oldValue { setNeedsDisplay() } }
     }
 
+    /// Align's row is out: the video stays in 3D under it (`AppDelegate.aligningVideo`).
+    var isAligning: Bool { model.pickingAlign }
+
     private static let margin: CGFloat = 24
     private static let height: CGFloat = 72
     private static let width: CGFloat = VideoControls.width + 196
@@ -429,21 +432,29 @@ final class VideoViewPanel: VRPanel {
             return
         }
         if model.pickingAlign, let align = model.align {
-            // The right eye's picture: up and down, then turned.
-            for (id, title, degrees) in [("height", "Height", align.vertical), ("tilt", "Tilt", align.roll)] {
+            // The right eye's picture: down and up, then turned left (counter-clockwise) and right.
+            // The arrow keys do the same.
+            let rows = [(title: "Height", degrees: align.vertical, first: (id: "heightLess", symbol: "arrow.down"), second: (id: "heightMore", symbol: "arrow.up")),
+                        (title: "Tilt", degrees: align.roll, first: (id: "tiltMore", symbol: "arrow.counterclockwise"), second: (id: "tiltLess", symbol: "arrow.clockwise"))]
+            for row in rows {
+                let title = row.title, degrees = row.degrees
                 let size = NightGlass.textSize(title, style: .label)
                 NightGlass.drawText(title, at: CGPoint(x: x, y: y + 22 - size.height / 2), style: .label, color: NightGlass.secondary)
                 x += size.width + 8
-                iconButton(ctx, "\(id)Less", "minus", CGRect(x: x, y: y, width: 44, height: 44), symbolSize: 14)
+                iconButton(ctx, row.first.id, row.first.symbol, CGRect(x: x, y: y, width: 44, height: 44), symbolSize: 14)
                 let text = VideoAlign.label(degrees)
                 let textSize = NightGlass.textSize(text, style: .label, tabular: true)
                 NightGlass.drawText(text, at: CGPoint(x: x + 44 + (72 - textSize.width) / 2, y: y + 22 - textSize.height / 2), style: .label,
                                     color: degrees == 0 ? NightGlass.secondary : NightGlass.text, tabular: true)
-                iconButton(ctx, "\(id)More", "plus", CGRect(x: x + 116, y: y, width: 44, height: 44), symbolSize: 14)
+                iconButton(ctx, row.second.id, row.second.symbol, CGRect(x: x + 116, y: y, width: 44, height: 44), symbolSize: 14)
                 x += 160 + 36
             }
             let w = NightGlass.textSize("Reset", style: .label).width + 28
             button(ctx, "alignReset", "Reset", CGRect(x: x, y: y + 2, width: w, height: 40))
+            x += w + 24
+            let hint = "Arrow keys too"
+            let hintSize = NightGlass.textSize(hint, style: .label)
+            NightGlass.drawText(hint, at: CGPoint(x: x, y: y + 22 - hintSize.height / 2), style: .label, color: NightGlass.secondary)
             iconButton(ctx, "alignClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
             return
         }
