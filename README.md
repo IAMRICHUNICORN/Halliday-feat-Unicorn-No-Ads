@@ -31,7 +31,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 - The log says how many refreshes each video picture was on the display
 
 **3.2 (2026-12-24)**, the whole list in [docs/releases/3.2.md](docs/releases/3.2.md)
-- Ad blocking: the lists' scripts run on all sites (not only YouTube), pop-up windows are blocked, and the companion can update the lists and take your own filters (not tried in the headset yet)
+- Ad blocking: the lists' scripts run on all sites (not only YouTube), pop-up windows are blocked, and the companion can update the lists and take your own filters (confirmed in the headset)
 - Download button for a page's video: the best quality the page shows, into Downloads (not YouTube, not protected streams). The same button is on the VR player's bar for a video opened with "Watch in VR"
 - Trackpad gestures in the video player: press with two fingers and slide to tilt, three fingers to zoom, a triple tap for the default view, centred where you look; a switch in the companion
 
@@ -41,7 +41,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 - The mouse's pointer is drawn only while it moves
 - The player's eyes button lists Side comfort's choices, and the chosen one is kept
 - At a blink, **three quick blinks aside hold 2D**; three more let go
-- A thin light line along the top of a full-screen page is cut off (not confirmed in the headset)
+- A thin light line along the top of a full-screen page is cut off (confirmed in the headset)
 
 **3.0 (2026-12-24)**
 - **One download** for a web video: the player takes its picture and sound from the same stream; the sound quality can be chosen
@@ -61,7 +61,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 - Ad blocking in the VR browser (some ads may still show)
 - Per site: ads blocked or allowed, and the page's VR player or Halliday's
 - A list of video qualities, and the video's name and size in the player bar
-- Zoom and depth controls for 3D video (not confirmed in the headset yet)
+- Zoom and depth controls for 3D video (confirmed in the headset)
 
 **Fixed, confirmed in use**
 - Web video whose sound AVFoundation cannot read now plays with sound

@@ -34,7 +34,7 @@ looking around. Esc ends it. Where someone looked is not kept. Pure part: `EyeCa
 Settings → Tracking → "Measure" shows the distance between the two eye origins the gaze stream
 reports (median of the last 2 s) beside the headset's IPD dial, and says what to turn the dial to
 (`IPDMeasure.swift`, `tools/test-ipd-measure.sh`, `Gaze::ipd_mm`). The app changes nothing by
-itself: it already uses the dial's value. **A trial: not tried on the headset, and not checked
+itself: it already uses the dial's value. **A trial: confirmed in the headset, not checked
 against a ruler.** The log line is `[eyes] distance … mm, dial … mm`.
 
 ## Side comfort
@@ -50,5 +50,5 @@ A switch (Settings → Tracking, or the eyes button in the video's View drawer).
 a 3D video around the viewer plays: eyes more than 22° to a side, or the look more than 38° from
 the video's straight ahead, and the right eye changes to the left eye's picture in 0.05 s (worn first with 0.3 s: the fade was seen); 3D returns
 within 16° and 30°. A reading under 0.03 s is noise. Without a calibration the head alone is
-used. `SideComfort.swift`, `tools/test-side-comfort.sh`. **The angles are a first guess, not tried
-on the headset yet.**
+used. `SideComfort.swift`, `tools/test-side-comfort.sh`. **The angles are a first guess, confirmed
+in the headset.**

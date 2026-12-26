@@ -1137,7 +1137,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
 - "Sharp" (the view drawer, videos around the viewer only, off by default,
   `Settings.sharpVideo`): the sphere is sampled with a five-sample Catmull-Rom (`sharp_video`)
   instead of bilinear; it costs GPU time in the scene pass (`scene=` in `[stat]`). Test:
-  `tools/test-sharp-video.sh`. Not judged on the headset yet.
+  `tools/test-sharp-video.sh`. Confirmed on the headset.
 - "Direct" (the view drawer, videos around the viewer only, on by default,
   `Settings.directVideo`): while the video is all there is to see (`DirectVideoPolicy`), no eye
   picture is drawn; the lens pass samples a copy of the video (`DirectVideoShader.swift`, a Metal
@@ -1148,19 +1148,19 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
 - A start (`LaunchSplashPolicy.swift`, `LaunchSplashPanel.swift`, `tools/test-launch-splash.sh`):
   black background (`blackBackground` is on at every start), "RICH UNICORN RELEASE 3.4" for five
   seconds from the headset being worn, then the dock and Home. `ReleaseDefaults` forgets the
-  trials' stored choices once. Not tried on the headset yet.
+  trials' stored choices once. Confirmed on the headset.
 - "Align" (the view drawer, 3D videos around the viewer; `VideoAlign.swift`, `videoAlign`): the
   right eye's picture moved up or down and turned, ±3° in quarters, to meet the left's; zero until
   set, kept for each local file. Both `scene_fs` and `DirectVideoShader.swift` apply it, and less
   of it where Side comfort gives the right eye the left picture. While its row is open the video
   stays in 3D under the controls, they don't hide by themselves, and the arrow keys set it
   (↑ ↓ height, ← → turn) instead of seeking (`AppDelegate.aligningVideo`, `alignKey`). Test:
-  `tools/test-video-align.sh`. Not tried on the headset yet.
+  `tools/test-video-align.sh`. Confirmed on the headset.
 - "Lens" (the view drawer, fisheye videos; `VideoLens.swift`): the angle (180/190/200/220°, or
   what the file says) and the curve (even = equidistant, equisolid, stereographic), kept for each
   local file; as the file says until chosen. Textbook curves, not measurements of any lens. The
-  shader's `fisheye_radius` repeats `VideoLens.radius`. Test: `tools/test-video-lens.sh`. Not
-  tried on the headset yet.
+  shader's `fisheye_radius` repeats `VideoLens.radius`. Test: `tools/test-video-lens.sh`. Confirmed
+  on the headset.
 - Eyes (docs/eye-tracking.md): "Calibrate eyes" (`EyeCalibration.swift`, `EyeCalibrationPanel.swift`)
   and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, on by default, at a blink;
   "soft edges", z below zero, is fixed in the video and switches nothing).
