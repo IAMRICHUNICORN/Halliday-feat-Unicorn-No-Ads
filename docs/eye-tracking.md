@@ -29,6 +29,14 @@ still: nine are fitted (`gaze_calibration`), four others only judge the fit. A m
 looking around. Esc ends it. Where someone looked is not kept. Pure part: `EyeCalibration.swift`,
 `tools/test-eye-calibration.sh`. First worn 2026-12-23: 1.0° at the check dots.
 
+## Eye distance (IPD)
+
+Settings → Tracking → "Measure" shows the distance between the two eye origins the gaze stream
+reports (median of the last 2 s) beside the headset's IPD dial, and says what to turn the dial to
+(`IPDMeasure.swift`, `tools/test-ipd-measure.sh`, `Gaze::ipd_mm`). The app changes nothing by
+itself: it already uses the dial's value. **A trial: not tried on the headset, and not checked
+against a ruler.** The log line is `[eyes] distance … mm, dial … mm`.
+
 ## Side comfort
 
 It is off until chosen (`SideComfort.onByDefault`); a choice once made is kept. The eyes button goes through off, "at a blink", "soft edges" and "switching". "At a blink" changes

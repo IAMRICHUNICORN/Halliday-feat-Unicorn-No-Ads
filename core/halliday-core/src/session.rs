@@ -86,6 +86,8 @@ struct Shared {
     /// Eye tracking: asked for, and the newest look (yaw, pitch, a count of looks).
     gaze_on: AtomicBool,
     gaze: Mutex<([f32; 2], u32)>,
+    /// The eyes' distance in millimetres and a count that moves with each reading.
+    eye_distance: Mutex<(f32, u32)>,
     camera_image: Mutex<CameraImage>,
     #[cfg(feature = "usb")]
     headset: Mutex<Option<Arc<crate::psvr2::usb::Headset>>>,
@@ -133,6 +135,7 @@ impl Shared {
             camera_keep: AtomicBool::new(false),
             gaze_on: AtomicBool::new(false),
             gaze: Mutex::new(([0.0; 2], 0)),
+            eye_distance: Mutex::new((0.0, 0)),
             camera_image: Mutex::new(CameraImage::default()),
             #[cfg(feature = "usb")]
             headset: Mutex::new(None),
@@ -358,6 +361,13 @@ impl Session {
         (look.1 > 0).then_some(look)
     }
 
+    /// The newest distance between the eyes (mm) and a count that moves with each new one.
+    /// `None` before the first.
+    pub fn eye_distance(&self) -> Option<(f32, u32)> {
+        let read = *self.shared.eye_distance.lock().unwrap_or_else(|e| e.into_inner());
+        (read.1 > 0).then_some(read)
+    }
+
     pub fn camera_view(&self, view: usize) -> Option<CameraView> {
         let views = self.shared.camera.lock().unwrap_or_else(|e| e.into_inner());
         views.get(view).filter(|v| v.frames > 0).cloned()
@@ -516,7 +526,12 @@ mod usb {
             })();
             match read {
                 Ok(Some(n)) => {
-                    if let Some(angles) = Gaze::parse(&buf[..n]).and_then(|g| g.angles()) {
+                    let gaze = Gaze::parse(&buf[..n]);
+                    if let Some(mm) = gaze.and_then(|g| g.ipd_mm()) {
+                        let mut read = shared.eye_distance.lock().unwrap_or_else(|e| e.into_inner());
+                        *read = (mm, read.1.wrapping_add(1).max(1));
+                    }
+                    if let Some(angles) = gaze.and_then(|g| g.angles()) {
                         let mut look = shared.gaze.lock().unwrap_or_else(|e| e.into_inner());
                         *look = (angles, look.1.wrapping_add(1).max(1));
                     }

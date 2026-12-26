@@ -152,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     private var homeOffset: SIMD3<Float>?
     private var homeWasShown = false
     private var eyeCalibration: EyeCalibrationScreen?
+    private var ipdScreen: IPDScreen?
     private let sideComfort = SideComfortDriver()
     private let promptWatch = PromptWatch()
     private var firstWear = FirstWear()
@@ -1265,12 +1266,34 @@ if !open, passthroughForVideo {
         }
         closeOverlays()
         eyeCalibration?.end()
+        ipdScreen?.end()
+        ipdScreen = nil
         eyeCalibration = EyeCalibrationScreen(renderer: renderer, headset: headset)
         log("[eyes] calibration started")
     }
 
+    /// Settings' "Measure IPD": like the calibration, shown alone until Esc.
+    func startIPDMeasure() {
+        guard let renderer, view?.source.name == "headset", let headset = usb?.headset, headset.linkState == .connected else {
+            notify("Measuring the eyes needs the headset", kind: .warning)
+            return
+        }
+        closeOverlays()
+        eyeCalibration?.end()
+        eyeCalibration = nil
+        ipdScreen?.end()
+        ipdScreen = IPDScreen(renderer: renderer, headset: headset)
+        log("[eyes] distance measurement started")
+    }
+
     /// Once a frame, before the interface is put together (which then shows these panels alone).
     private func updateEyeCalibration(head: HeadPose) {
+        if let screen = ipdScreen {
+            if !screen.finished {
+                if view?.source.name == "headset", usb?.headset.linkState == .connected { screen.update(head: head) } else { screen.end() }
+            }
+            if screen.finished { ipdScreen = nil }
+        }
         guard let screen = eyeCalibration else { return }
         if !screen.finished {
             if view?.source.name == "headset", usb?.headset.linkState == .connected { screen.update(head: head) } else { screen.end() }
@@ -1283,6 +1306,10 @@ if !open, passthroughForVideo {
 
     func handleKey(_ c: Character) {
         guard let view else { return }
+        if let screen = ipdScreen, c == "\u{1b}" {
+            screen.end()
+            return
+        }
         if let screen = eyeCalibration, c == "\u{1b}" {
             screen.end()
             return
@@ -2411,6 +2438,7 @@ if !open, passthroughForVideo {
                 p.currentPage = { [weak self] in self?.browser?.displayURL }
                 p.onRefreshRate = { [weak self] hz in self?.requestHeadsetRefresh(hz) }
                 p.onCalibrateEyes = { [weak self] in self?.settingsOpen = false; self?.startEyeCalibration() }
+                p.onMeasureIPD = { [weak self] in self?.settingsOpen = false; self?.startIPDMeasure() }
                 p.refreshState = { [weak self] in
                     guard let self else { return ([], 0, false) }
                     let current = Self.selectedHeadsetRefreshRate(onHeadset: self.onHeadset,
@@ -3591,6 +3619,7 @@ if !open, passthroughForVideo {
             + browserLayers + barLayers + shown(resizeHandle, resizeTarget != nil, tier: 0)
             + dropSlots.flatMap { shown($0.panel, dropSlotsShown) }
         if let calibrating = eyeCalibration { layers = calibrating.layers }
+        if let measuring = ipdScreen { layers = measuring.layers }
         if layers.count != wm.uiLayers.count || zip(layers, wm.uiLayers).contains(where: { $0 !== $1 }) { wm.uiLayers = layers }
     }
 
@@ -5214,7 +5243,7 @@ if !open, passthroughForVideo {
                 self?.notify(held ? "2D held · three quick blinks let go" : "Eyes: blink", symbol: "eyes", seconds: 2)
             }
         }
-        if eyeCalibration == nil { sideComfort.update(renderer: renderer, headset: view.source.name == "headset" ? usb?.headset : nil, head: head) }
+        if eyeCalibration == nil, ipdScreen == nil { sideComfort.update(renderer: renderer, headset: view.source.name == "headset" ? usb?.headset : nil, head: head) }
         updateBrowserBar()
         // Only the frontmost panel under the pointer hovers; a held control keeps the pointer.
         var onDock = false
@@ -5287,7 +5316,7 @@ if !open, passthroughForVideo {
             Saber(start: p.from, end: p.to, landsOnSurface: true, mode: p.pressed ? .pressed : .overTarget, fromHand: true)
         }
         renderer.setInterfacePointer(menuPointer, direction: pointerWorld, gameActive: gameActive, gameOverlay: overlayPointer)
-        if eyeCalibration != nil { (renderer.saber, renderer.cursorDirection) = (nil, nil) }
+        if eyeCalibration != nil || ipdScreen != nil { (renderer.saber, renderer.cursorDirection) = (nil, nil) }
         // Nor the pointer's ring: over a video each eye saw it on its own, as two white dots.
         if video?.isOpen == true, !chromeShown, !gameActive { renderer.cursorDirection = nil }
         // The mouse's pointer is drawn only while it moves (a press counts).

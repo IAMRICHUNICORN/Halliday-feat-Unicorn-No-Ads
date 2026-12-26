@@ -153,6 +153,71 @@ final class EyeCalibrationScreen {
     }
 }
 
+/// "Measure IPD": one line in the headset with the measured distance and the dial's, updated
+/// as the dial is turned.
+@MainActor
+final class IPDScreen {
+    private static let distance: Float = 1.5
+
+    private let headset: Headset
+    private let dot: EyePanel, message: EyePanel
+    private var measure = IPDMeasure()
+    private var seen: UInt32
+    private var logged = 0.0
+    private(set) var finished = false
+
+    init(renderer: Renderer, headset: Headset) {
+        self.headset = headset
+        dot = EyePanel(renderer: renderer, size: CGSize(width: 64, height: 64))
+        message = EyePanel(renderer: renderer, size: CGSize(width: 900, height: 60))
+        headset.setGaze(true)
+        seen = headset.eyeDistance?.count ?? 0
+        dot.content = .dot(collecting: false)
+    }
+
+    func end() {
+        headset.setGaze(false)
+        for panel in [dot, message] { panel.isShown = false }
+        finished = true
+    }
+
+    func update(head: HeadPose) {
+        let now = CACurrentMediaTime()
+        if let read = headset.eyeDistance, read.count != seen {
+            seen = read.count
+            measure.add(read.mm, now: now)
+        }
+        let dial = headset.status?.ipdMm ?? 0
+        let state = measure.state(dial: dial, now: now)
+        let line = switch state {
+        case .waiting: "Look at the dot and keep still · reading your eyes. Esc closes."
+        case let .implausible(mm): String(format: "The reading (%.1f mm) cannot be right. Refit the headset. Esc closes.", mm)
+        case let .turn(mm, to): String(format: "Eyes %.1f mm · dial %d mm. Turn the dial to %d.", mm, dial, to)
+        case let .matched(mm): String(format: "OK: dial %d mm matches your eyes (%.1f mm). Esc closes.", dial, mm)
+        }
+        if now - logged > 2, let mm = measure.value(now: now) {
+            logged = now
+            log(String(format: "[eyes] distance %.1f mm, dial %d mm", mm, dial))
+        }
+        message.content = .text(line)
+        place(dot, pitch: 0, head: head)
+        place(message, pitch: -12, head: head)
+    }
+
+    var layers: [QuadLayer] {
+        [message, dot].filter(\.isVisible).map { panel in
+            panel.layer.tier = 3
+            return panel.layer
+        }
+    }
+
+    private func place(_ panel: EyePanel, pitch: Double, head: HeadPose) {
+        let orientation = head.orientation * simd_quatf(angle: Float(pitch * .pi / 180), axis: [1, 0, 0])
+        panel.place(center: head.position + orientation.act(SIMD3(0, 0, -Self.distance)), orientation: orientation, distance: Self.distance)
+        panel.isShown = true
+    }
+}
+
 /// "Side comfort" while a 3D video plays: the eyes are read (when calibrated) and the video
 /// goes flat for a look to the side.
 @MainActor

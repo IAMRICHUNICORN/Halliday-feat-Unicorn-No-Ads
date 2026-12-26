@@ -176,6 +176,14 @@ final class Headset: @unchecked Sendable {
         return (Double(angles[0]), Double(angles[1]), count)
     }
 
+    /// The newest distance between the eyes (mm) and a count that moves with each.
+    var eyeDistance: (mm: Double, count: UInt32)? {
+        var mm: Float = 0
+        var count: UInt32 = 0
+        guard halliday_session_eye_distance(session, &mm, &count) else { return nil }
+        return (Double(mm), count)
+    }
+
     @discardableResult
     func setBrightness(_ value: Float) -> Bool { halliday_session_set_brightness(session, value) }
 

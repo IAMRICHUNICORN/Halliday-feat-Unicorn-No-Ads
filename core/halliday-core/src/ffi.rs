@@ -119,6 +119,32 @@ pub unsafe extern "C" fn halliday_session_gaze(
     true
 }
 
+/// The newest distance between the eyes in millimetres and a count that moves with each new
+/// one. False before the first.
+///
+/// # Safety
+/// `session` must be null or a live handle; `mm` a writable float, `count` a writable word.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn halliday_session_eye_distance(
+    session: *const HallidaySession,
+    mm: *mut f32,
+    count: *mut u32,
+) -> bool {
+    if session.is_null() || mm.is_null() || count.is_null() {
+        return false;
+    }
+    // SAFETY: checked for null.
+    let Some((distance, n)) = (unsafe { &*session }).0.eye_distance() else {
+        return false;
+    };
+    // SAFETY: the caller gives room for a float and a word.
+    unsafe {
+        *mm = distance;
+        *count = n;
+    }
+    true
+}
+
 /// Fits an eye calibration to `n` targets, each four numbers in `samples`: reported yaw and
 /// pitch, then the target's. Writes 12 numbers to `out`. False when it can't be fitted.
 ///

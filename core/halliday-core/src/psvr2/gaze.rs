@@ -58,6 +58,18 @@ impl Gaze {
         Some([x.atan2(z).to_degrees(), (y / length).asin().to_degrees()])
     }
 
+    /// The distance between the two eyes' origins in millimetres, while both hold. Whether
+    /// this equals the wearer's IPD has not been checked against a ruler.
+    pub fn ipd_mm(&self) -> Option<f32> {
+        let (l, r) = (self.left.origin_mm, self.right.origin_mm);
+        if !l.valid || !r.valid {
+            return None;
+        }
+        let squared: f32 = l.value.iter().zip(r.value).map(|(a, b)| (a - b) * (a - b)).sum();
+        let distance = squared.sqrt();
+        (distance.is_finite() && distance > 0.0).then_some(distance)
+    }
+
     /// `None` for anything that is not a whole gaze packet.
     pub fn parse(data: &[u8]) -> Option<Gaze> {
         if data.len() < PACKET_SIZE || &data[..2] != b"GS" {
@@ -173,6 +185,21 @@ mod tests {
         };
         let [yaw, pitch] = gaze.angles().unwrap();
         assert!((yaw - 45.0).abs() < 1e-3 && pitch.abs() < 1e-3);
+    }
+
+    #[test]
+    fn measures_between_the_two_origins() {
+        let mut gaze = Gaze::default();
+        gaze.left.origin_mm = Flagged {
+            valid: true,
+            value: [32.0, 1.0, 0.0],
+        };
+        assert_eq!(gaze.ipd_mm(), None);
+        gaze.right.origin_mm = Flagged {
+            valid: true,
+            value: [-31.0, 1.0, 0.0],
+        };
+        assert!((gaze.ipd_mm().unwrap() - 63.0).abs() < 1e-3);
     }
 
     #[test]

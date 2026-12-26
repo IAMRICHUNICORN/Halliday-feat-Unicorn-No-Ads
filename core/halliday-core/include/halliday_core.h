@@ -134,6 +134,7 @@ bool halliday_session_camera_view(const HallidaySession *session, uint32_t view,
  * the target's yaw, pitch. */
 void halliday_session_set_gaze(const HallidaySession *session, bool on);
 bool halliday_session_gaze(const HallidaySession *session, float *out, uint32_t *count);
+bool halliday_session_eye_distance(const HallidaySession *session, float *mm, uint32_t *count);
 bool halliday_gaze_fit(const double *samples, uint32_t n, double *out);
 void halliday_gaze_apply(const double *coefficients, double *yaw, double *pitch);
 /* The head's position fused with the headset's accelerometer (on unless turned off). */
