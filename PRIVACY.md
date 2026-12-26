@@ -19,7 +19,7 @@ This page says exactly what that means, and how the code keeps it true.
   them on (below).
 - Nothing from the headset leaves your Mac. Head tracking is computed on the Mac, used for the
   frame being drawn and dropped. Halliday reads the headset's eye tracking only while you
-  calibrate your eyes and while a 3D video plays with Side comfort on, and keeps nothing of where
+  calibrate your eyes and while a 3D video plays with Side comfort on (on by default), and keeps nothing of where
   you look (below). It reads the
   headset's cameras for two things, both on your Mac only: to find the controllers (of each
   picture only the bright points of their lights are kept, for that moment), and for passthrough,

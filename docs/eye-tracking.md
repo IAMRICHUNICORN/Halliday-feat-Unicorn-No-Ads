@@ -39,14 +39,14 @@ against a ruler.** The log line is `[eyes] distance … mm, dial … mm`.
 
 ## Side comfort
 
-It is off until chosen (`SideComfort.onByDefault`); a choice once made is kept. The eyes button goes through off, "at a blink", "soft edges" and "switching". "At a blink" changes
+It is on, at a blink, until something else is chosen (`SideComfort.onByDefault`); a choice once made is kept. The eyes button goes through off, "at a blink", "soft edges" and "switching". "At a blink" changes
 only while the eyes are closed: look aside and nothing happens, blink and it changes; the same
 back. So the wearer chooses the moment. Soft edges (what the Settings
 switch turns on unless "switching" was chosen) needs no eye tracking: the video is 3D up to 45
 degrees to either side of its middle and flat from 65, in between a ramp. Nothing changes with
 time. In the ramp a near thing may show a faint second outline. What follows is "switching".
 
-A switch (Settings → Tracking, or the eyes button in the video's View drawer), off by default. While
+A switch (Settings → Tracking, or the eyes button in the video's View drawer). While
 a 3D video around the viewer plays: eyes more than 22° to a side, or the look more than 38° from
 the video's straight ahead, and the right eye changes to the left eye's picture in 0.05 s (worn first with 0.3 s: the fade was seen); 3D returns
 within 16° and 30°. A reading under 0.03 s is noise. Without a calibration the head alone is

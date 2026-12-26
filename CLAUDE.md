@@ -878,7 +878,7 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   window is held straight ahead with no dock and no browser's bar; the bar under it has only
   "Exit full screen", Black background and the volume, after a movement; its corners resize it.
   Black background (that button and quick settings) dims the place fully and hides passthrough.
-  The player's eyes button lists Side comfort's choices, off until one is chosen
+  The player's eyes button lists Side comfort's choices, at a blink until one is chosen
   (`SideComfort.onByDefault`), kept across starts. At a blink, three
   quick blinks with the eyes aside hold 2D and three more let go (`SideComfort.held`).
   The mouse's pointer is drawn only while it moves. (`PageCinema.swift`, `tools/test-page-cinema.sh`). A browser window's bar has the volume and a large "Full screen" button.
@@ -1138,14 +1138,19 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   `Settings.sharpVideo`): the sphere is sampled with a five-sample Catmull-Rom (`sharp_video`)
   instead of bilinear; it costs GPU time in the scene pass (`scene=` in `[stat]`). Test:
   `tools/test-sharp-video.sh`. Not judged on the headset yet.
-- "Direct" (the view drawer, videos around the viewer only, off by default,
+- "Direct" (the view drawer, videos around the viewer only, on by default,
   `Settings.directVideo`): while the video is all there is to see (`DirectVideoPolicy`), no eye
   picture is drawn; the lens pass samples a copy of the video (`DirectVideoShader.swift`, a Metal
   library of its own; its mapping repeats `scene_fs`'s: keep in step). With controls, a panel,
   subtitles, the pointer, passthrough or a game, the ordinary drawing. `[video] direct:` in the
-  log says which. Test: `tools/test-direct-video.sh`. Not tried on the headset yet.
+  log says which. Test: `tools/test-direct-video.sh`. Works on the headset (2026-12-25); no
+  difference in the picture was seen.
+- A start (`LaunchSplashPolicy.swift`, `LaunchSplashPanel.swift`, `tools/test-launch-splash.sh`):
+  black background (`blackBackground` is on at every start), "RICH UNICORN RELEASE 3.3" for five
+  seconds from the headset being worn, then the dock and Home. `ReleaseDefaults` forgets the
+  trials' stored choices once. Not tried on the headset yet.
 - Eyes (docs/eye-tracking.md): "Calibrate eyes" (`EyeCalibration.swift`, `EyeCalibrationPanel.swift`)
-  and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, off by default;
+  and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, on by default, at a blink;
   "soft edges", z below zero, is fixed in the video and switches nothing).
 - Video extras: subtitles (the file's tracks through `AVPlayerItemLegibleOutput`, or an `.srt`
   beside the file: `SubtitleCue`; drawn by `SubtitlePanel`; C or the bar's button cycles), audio

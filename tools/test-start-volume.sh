@@ -4,6 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 grep -q 'volume = 0.2 ' "$root/app/Sources/Halliday/Settings.swift"
 ! grep -q 'forKey: "volume") as' "$root/app/Sources/Halliday/Settings.swift"
-grep -q 'forKey: "sideComfort") as? Bool ?? true' "$root/app/Sources/Halliday/Settings.swift"
+grep -q 'forKey: "sideComfort") as? Bool ?? SideComfort.onByDefault' "$root/app/Sources/Halliday/Settings.swift"
+grep -q 'static let onByDefault = true' "$root/app/Sources/Halliday/SideComfort.swift"
 grep -q 'forKey: "sideComfortMasked") as? Bool ?? true' "$root/app/Sources/Halliday/Settings.swift"
 echo "start values: ok"

@@ -212,6 +212,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, MouseOwnerDelegate {
     private var setupPanel: SetupPanel?
     private var setupPanelOpen = false
     private var setupPanelPlaced = false
+    /// The text of a start (LaunchSplashPolicy), before the menu comes.
+    private var splash = LaunchSplashPolicy(active: false)
+    private var splashPanel: LaunchSplashPanel?
+    private var splashShown = false
+    private var splashPlaced = false
     private var controls: ControlsPanel?
     private var controlsOpen = false
     private var music: MusicPanel?
@@ -771,6 +776,7 @@ if !open, passthroughForVideo {
             guard let self, let panel = self.setupPanel, self.setupPanelOpen else { return }
             if done { panel.ready = true } else { self.setupPanelOpen = false }
         }
+        splash = LaunchSplashPolicy(active: !testRun && Setup.shared.done)
         // Debug: --setup-panel shows the headset's setup panel (board 16) in any run.
         if CommandLine.arguments.contains("--setup-panel") { openSetupPanel() }
         if !testRun, !Setup.shared.done {
@@ -1956,6 +1962,8 @@ if !open, passthroughForVideo {
             return
         }
         passthrough.toggle()
+        // Asking for the room ends the black background, which hides it.
+        if passthrough, Settings.shared.blackBackground { Settings.shared.blackBackground = false }
         usb?.headset.setCameraKeep(passthrough)
         if !passthrough { passthroughCounter = -1 }
         notify(passthrough ? "Passthrough on · Fn under the visor switches it" : "Passthrough off", symbol: "eye")
@@ -2666,6 +2674,7 @@ if !open, passthroughForVideo {
     /// by hand, the dock, video and any open overlay. It moves the interface, not the user.
     func recenterUI() {
         renderer?.retirePresentation()
+        splashPlaced = false
         // A full-screen page is held ahead again, from where the head looks now.
         if let old = cinema { windowManager?.letGo(old.window, to: old.had); cinema = nil }
         // A running game's world comes back in front of the user too.
@@ -3585,6 +3594,17 @@ if !open, passthroughForVideo {
         if keyboardOpen { chromeVisible = false } // the keyboard takes the dock's place
         if setupPanelOpen { chromeVisible = false } // first launch: nothing but the setup panel
         if full != nil { chromeVisible = false }
+        // A start: the text alone, then the menu.
+        splashShown = onHeadset && !desktopMode
+            && splash.tick(now: CACurrentMediaTime(), worn: usb?.headset.status?.worn == true)
+        if onHeadset, !desktopMode, splash.active { chromeVisible = false }
+        if splashShown, !splashPlaced, let head = lastHead {
+            let panel = splashPanel ?? LaunchSplashPanel(renderer: dock.renderer)
+            splashPanel = panel
+            panel.place(head: head, distance: LaunchSplashPanel.distance, below: LaunchSplashPanel.below)
+            panel.setNeedsDisplay()
+            splashPlaced = true
+        }
         if setupPanelOpen, !setupPanelPlaced, let head = lastHead, let panel = setupPanel {
             panel.place(head: head, distance: SetupPanel.distance, below: SetupPanel.below)
             panel.setNeedsDisplay()
@@ -3593,7 +3613,7 @@ if !open, passthroughForVideo {
         // Home, while nothing is open.
         let nothingOpen = wm.windows.isEmpty && !browserOpening && browsers.isEmpty && !launcherOpen && !settingsOpen && !fileBrowserOpen
             && picker?.isOpen != true && !notesOpen && !clockOpen && !controlsOpen && !musicOpen && video?.isOpen != true && photos?.isOpen != true
-            && !gamesOpen && game?.isPresenting != true && !setupPanelOpen
+            && !gamesOpen && game?.isPresenting != true && !setupPanelOpen && !(splash.active && onHeadset && !desktopMode)
         if nothingOpen, !homeWasShown, let head = lastHead {
             let panel = home ?? {
                 let p = HomePanel(renderer: dock.renderer)
@@ -3617,7 +3637,7 @@ if !open, passthroughForVideo {
             + shown(fileBrowser, fileBrowserOpen, sounds: true) + shown(notes, notesOpen, sounds: true)
             + shown(clock, clockOpen, sounds: true) + shown(controls, controlsOpen, sounds: true) + shown(music, musicOpen, sounds: true) + shown(home, nothingOpen) + shown(notice, CACurrentMediaTime() < noticeUntil, tier: 3)
             + shown(games, gamesOpen, sounds: true) + shown(gameBar, gameAway && game?.isPresenting == true, sounds: true)
-            + shown(setupPanel, setupPanelOpen, sounds: true)
+            + shown(setupPanel, setupPanelOpen, sounds: true) + shown(splashPanel, splashShown)
         var layers = shown(dock, chromeVisible) + controlLayers + overlays
             + shown(quickSettings, quickSettingsOpen && chromeVisible, sounds: true)
             + browserLayers + barLayers + shown(resizeHandle, resizeTarget != nil, tier: 0)

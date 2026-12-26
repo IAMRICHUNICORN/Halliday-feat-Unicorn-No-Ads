@@ -1,5 +1,5 @@
 #!/bin/bash
-# "Direct": used only while the video is all there is to see, off by default, and the shader of
+# "Direct": used only while the video is all there is to see, on by default, and the shader of
 # its own maps the video as the scene's does.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,7 +17,7 @@ for line in ["float back = 1.0 / zoom - 1.0;",
              "smoothstep(45.0, 65.0, abs(atan2(v.x, -v.z)) * 180.0 / M_PI_F)"]:
     assert line in direct and line in scene, line
 assert "direct_video_fs" in (src / "Renderer.swift").read_text()
-assert 'defaults.bool(forKey: "directVideo")' in (src / "Settings.swift").read_text()
+assert 'defaults.object(forKey: "directVideo") as? Bool ?? true' in (src / "Settings.swift").read_text()
 assert "direct: Settings.shared.directVideo" in (src / "VideoPlayer.swift").read_text()
 assert 'case "direct"' in (src / "VideoControls.swift").read_text()
 PY

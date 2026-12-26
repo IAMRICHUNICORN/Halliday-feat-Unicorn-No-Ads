@@ -353,6 +353,10 @@ final class Settings {
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        for key in ReleaseDefaults.keysToForget(applied: defaults.bool(forKey: ReleaseDefaults.marker)) {
+            defaults.removeObject(forKey: key)
+        }
+        defaults.set(true, forKey: ReleaseDefaults.marker)
         senseLEDFeedback = defaults.object(forKey: "senseLEDFeedback") as? Bool ?? true
         senseMotionCompensation = defaults.object(forKey: "senseMotionCompensation") as? Bool ?? true
         gameFSREnabled = defaults.bool(forKey: "gameFSREnabled")
@@ -385,7 +389,7 @@ final class Settings {
         drawPages = defaults.bool(forKey: "drawPages")
         smoothVideo = defaults.bool(forKey: "smoothVideo")
         sharpVideo = defaults.bool(forKey: "sharpVideo")
-        directVideo = defaults.bool(forKey: "directVideo")
+        directVideo = defaults.object(forKey: "directVideo") as? Bool ?? true
         streamDirectSound = defaults.bool(forKey: "streamDirectSound")
         // The eyes' choice is kept as it was chosen; at a blink until one is.
         sideComfort = defaults.object(forKey: "sideComfort") as? Bool ?? SideComfort.onByDefault
@@ -405,7 +409,8 @@ final class Settings {
         mode = defaults.string(forKey: "mode").flatMap(Mode.init(rawValue:)) ?? .seated
         let d = defaults.object(forKey: "panelDistance") as? Float ?? 1.4
         panelDistance = min(max(d, Self.panelDistanceRange.lowerBound), Self.panelDistanceRange.upperBound)
-        blackBackground = defaults.bool(forKey: "blackBackground")
+        // On at every start, as the headset's first sight is; quick settings bring the place back.
+        blackBackground = true
         dimming = min(max(defaults.object(forKey: "dimming") as? Float ?? 0, 0), Self.dimmingRange.upperBound)
     }
 }

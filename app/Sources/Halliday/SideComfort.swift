@@ -6,8 +6,9 @@
 // Pure (no AppKit), so `tools/test-side-comfort.sh` runs it.
 
 struct SideComfort {
-    /// Until the wearer chooses it in the player's list: off, so a 3D video stays 3D.
-    static let onByDefault = false
+    /// Until the wearer chooses otherwise in the player's list: on, at a blink, so nothing
+    /// changes without one.
+    static let onByDefault = true
     /// The choices of the player's list.
     enum Mode: String, CaseIterable {
         case off, blink, soft, switching
