@@ -18,7 +18,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 
 ## Changes in this fork
 
-**3.4 (2026-12-26)**, details in [docs/releases/3.4.md](docs/releases/3.4.md) (not yet confirmed in the headset)
+**3.4 (2026-12-26)**, details in [docs/releases/3.4.md](docs/releases/3.4.md) (confirmed in the headset; testing continues)
 - **Direct** (on by default): video around the viewer is sampled once, by the lens
   pass itself, while nothing else is in view; a switch in the View drawer
 - **Side comfort** is on by default, changing at a blink
