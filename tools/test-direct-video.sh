@@ -13,7 +13,10 @@ scene = (src / "Shaders.swift").read_text()
 for line in ["float back = 1.0 / zoom - 1.0;",
              "float turn = eye < 0.5 ? u.videoView.w : -u.videoView.w;",
              "v = (u.videoTilt * float4(v, 0.0)).xyz;",
-             "float r = theta / (u.videoParams.z * 0.5) * 0.5;",
+             "float r = fisheye_radius(theta, u.videoParams.z, u.videoAlign.z);",
+             "float a = -u.videoAlign.x * (1.0 - flatness), b = -u.videoAlign.y * (1.0 - flatness);",
+             "v = float3(v.x * cos(b) - v.y * sin(b), v.x * sin(b) + v.y * cos(b), v.z);",
+             "v = float3(v.x, v.y * cos(a) - v.z * sin(a), v.y * sin(a) + v.z * cos(a));",
              "smoothstep(45.0, 65.0, abs(atan2(v.x, -v.z)) * 180.0 / M_PI_F)"]:
     assert line in direct and line in scene, line
 assert "direct_video_fs" in (src / "Renderer.swift").read_text()
