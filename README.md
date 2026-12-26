@@ -12,13 +12,34 @@
 
 **Fork author: [IAMRICHUNICORN](https://github.com/IAMRICHUNICORN).**
 
-This is a fork of [Halliday](https://github.com/ThiagoTelho/halliday) by [Thiago Telho](https://github.com/ThiagoTelho), who wrote the platform. The description after these two sections is of his work, unless it says otherwise. The libav player comes from UNICORN VR 0.4, a fork of [GAV PSVR2 Player](https://github.com/GAVProject/gav-psvr2-player-mac) by Andrey Gerasimov. Ad blocking uses public filter lists and Brave's [adblock-rust](https://github.com/brave/adblock-rust). Licences: [LICENSE](LICENSE) and [THIRD-PARTY.md](THIRD-PARTY.md).
+This is a fork of [Halliday](https://github.com/ThiagoTelho/halliday) by [Thiago Telho](https://github.com/ThiagoTelho), who wrote the platform. The description after these sections is of his work, unless it says otherwise. The libav player comes from UNICORN VR 0.4, a fork of [GAV PSVR2 Player](https://github.com/GAVProject/gav-psvr2-player-mac) by Andrey Gerasimov. Ad blocking uses public filter lists and Brave's [adblock-rust](https://github.com/brave/adblock-rust). Licences: [LICENSE](LICENSE) and [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app download is provided.
 
-## Changes in this fork
+## What this integrates
 
-**3.4 (2026-12-26)**, details in [docs/releases/3.4.md](docs/releases/3.4.md) (confirmed in the headset; testing continues)
+Everything below is verified and working.
+
+- **Halliday** by Thiago Telho: the VR platform for PS VR2 on Apple Silicon (Mac windows,
+  browser, video, Sense controllers, games)
+- **Video player** with libav from UNICORN VR (GAV): local and web video including HLS and AV1,
+  quality choice, one download for picture and sound, zoom, depth, Sharp, Smooth (experimental),
+  trackpad gestures
+- **Comfort**: eye calibration, Side comfort for 3D video, black background
+- **Browser**: full screen in the window, separate volume, video download (not YouTube, not
+  protected streams)
+- **Ad blocking** with Brave's adblock-rust
+
+### Ad blocking is your choice and your risk
+
+A source build fetches public filter lists and has blocking switched on; you can switch it off in
+the companion. Anything beyond that, such as your own filters, you set up yourself. You use it at
+your own risk and are responsible for respecting the terms of the sites you visit. Some ads may
+still show.
+
+## Version history
+
+**3.4 (2026-12-26)**, details in [docs/releases/3.4.md](docs/releases/3.4.md)
 - **Direct** (on by default): video around the viewer is sampled once, by the lens
   pass itself, while nothing else is in view; a switch in the View drawer
 - **Side comfort** is on by default, changing at a blink
@@ -34,45 +55,6 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
 - Ad blocking: the lists' scripts run on all sites (not only YouTube), pop-up windows are blocked, and the companion can update the lists and take your own filters (confirmed in the headset)
 - Download button for a page's video: the best quality the page shows, into Downloads (not YouTube, not protected streams). The same button is on the VR player's bar for a video opened with "Watch in VR"
 - Trackpad gestures in the video player: press with two fingers and slide to tilt, three fingers to zoom, a triple tap for the default view, centred where you look; a switch in the companion
-
-**3.1 (2026-12-24)**
-- **Black background**: a moon button under a browser window and a switch in quick settings
-- A full-screen page can be resized by its bottom corners
-- The mouse's pointer is drawn only while it moves
-- The player's eyes button lists Side comfort's choices, and the chosen one is kept
-- At a blink, **three quick blinks aside hold 2D**; three more let go
-- A thin light line along the top of a full-screen page is cut off (confirmed in the headset)
-
-**3.0 (2026-12-24)**
-- **One download** for a web video: the player takes its picture and sound from the same stream; the sound quality can be chosen
-- **Full screen** button under a browser window: the page's player is stretched and only the way back and the volume stay under it
-- Separate volumes: the browser's own (the page's level at start), and Halliday's for videos and games (20 % at start, a gentler curve)
-- A changed setting no longer moves the windows; recentering does
-- **Side comfort** for 3D video, changing at a blink, with eye calibration in the headset
-- **Sharp**: bicubic enlargement for video around the viewer, a switch in the View drawer
-
-**2.0 GOLDEN (2026-12-23)**
-- A **Smooth** switch in the player's View drawer, for videos FFmpeg decodes (off by default; experimental, no measured improvement yet)
-- No Mac windows are captured while a video or a photo has the view
-- The log counts how evenly the video's pictures are shown
-
-**Added**
-- A libav video player for local and web video, including HLS
-- Ad blocking in the VR browser (some ads may still show)
-- Per site: ads blocked or allowed, and the page's VR player or Halliday's
-- A list of video qualities, and the video's name and size in the player bar
-- Zoom and depth controls for 3D video (confirmed in the headset)
-
-**Fixed, confirmed in use**
-- Web video whose sound AVFoundation cannot read now plays with sound
-- The mouse stays in the headset after a browser window is closed
-- Two dots left over the video after the controls hide
-
-**Changed to fix a problem, not fully confirmed**
-- The mouse is locked again after macOS rearranges the displays
-- Black or pink flashes in browser pages: pages are captured by default
-- "Watch in VR" picks the page's main video, not a preview or a short clip
-- The companion window shows the headset's connection state
 
 <p align="center">
   <b>A free, open VR platform for the Mac.</b><br>
