@@ -345,9 +345,8 @@ found in more than 9 camera frames in 10, and with the optional Bluetooth adapte
 game draws is typically 6 to 7 mm from the real one.
 The browser and WebXR, the video player, the places, the built-in apps, Windows VR games and
 Quest apps work today; Mac windows work too, with bugs and a cost in frames that make them the
-least finished part. It is young: expect rough edges. A signed and notarized build is on the
-[Releases](https://github.com/ThiagoTelho/halliday/releases) page, and it builds from source in
-a few minutes.
+least finished part. It is young: expect rough edges. The original has a signed and notarized build on its
+[Releases](https://github.com/ThiagoTelho/halliday/releases) page; this fork builds from source.
 
 Still open: a hand hidden from every camera is a guess until it is seen again, the cameras'
 numbers were measured on one headset (hands may sit slightly off on another), vibration in
@@ -422,25 +421,18 @@ what is kept where, what each macOS permission is for, and what other services c
 
 ## Install
 
-1. Download `Halliday-<version>.dmg` from the
-   [latest release](https://github.com/ThiagoTelho/halliday/releases/latest).
-2. Open it and drag **Halliday** into **Applications**.
-3. Open Halliday. It is signed and notarized by Apple, so macOS opens it like any app from the
-   web. The first time, its companion window walks you through setting up.
-
-Everything Halliday needs is inside the app, including what runs Quest apps; nothing else to
-install. One optional extra: MKV videos play once [ffmpeg](https://ffmpeg.org) is on the Mac
-(`brew install ffmpeg`), as macOS can't read MKV itself; with it, a video whose picture macOS
-can't decode (AV1 on Macs before the M3, VP9) can also be converted once, when you choose to.
-HEVC labelled `hev1`, which macOS refuses, plays as it is.
-
-**Or build it from source** (optional), with Rust and the Xcode Command Line Tools:
+This fork has no app download: build it from source on an Apple Silicon Mac, with Rust, the
+Xcode Command Line Tools and Homebrew:
 
 ```sh
-git clone https://github.com/ThiagoTelho/halliday.git
-cd halliday
-make open
+brew install vulkan-headers ffmpeg node
+git clone https://github.com/IAMRICHUNICORN/PSVR2-Mac-Unicorn-VR.git
+cd PSVR2-Mac-Unicorn-VR
+make UNICORN=1 open
 ```
+
+The [original Halliday releases](https://github.com/ThiagoTelho/halliday/releases) are signed
+apps **without** the changes of this fork.
 
 [Building](#building) has the details, including the Quest runtime and the OpenVR runtime for
 Windows games, which a build from source adds with their own `make` targets.
@@ -482,14 +474,15 @@ More in [docs/sense-adapter.md](docs/sense-adapter.md).
 ### Building
 
 You need Rust (stable), the Xcode Command Line Tools and the Vulkan headers
-(`brew install vulkan-headers`: declarations only, for the OpenXR runtime). No Xcode project is
+(`brew install vulkan-headers`: declarations only, for the OpenXR runtime). This fork's
+player also needs `brew install ffmpeg node`. No Xcode project is
 needed, and libusb is built from source by the core.
 
 ```sh
-git clone https://github.com/ThiagoTelho/halliday.git
-cd halliday
+git clone https://github.com/IAMRICHUNICORN/PSVR2-Mac-Unicorn-VR.git
+cd PSVR2-Mac-Unicorn-VR
 tools/create-signing-identity.sh   # once: a local signing identity, so macOS permissions survive rebuilds
-make open                          # builds Halliday.app and opens it (on the headset when it is connected)
+make UNICORN=1 open                # builds Halliday.app and opens it (on the headset when it is connected)
 ```
 
 | Command | What it does |
