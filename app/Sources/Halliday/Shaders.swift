@@ -54,6 +54,7 @@ struct SceneUniforms {
     float4x4 projFromWorldOther;
     float4 projShiftOther;   // w < 0: legacy desktop fallback uses the common camera
     float4 eyeShape;         // x: 1 = the eye picture is lens-shaped (`eye_tangent`), 0 = an even grid of the image plane
+    float4 videoAlign;       // x, y: the right eye's picture moved up and turned to meet the left's, radians (VideoAlign.swift)
 };
 
 // The eye picture's shape (ROADMAP W19.13). An even grid of the image plane spends its pixels
@@ -984,6 +985,16 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
             v = float3(v.x * cos(turn) - v.z * sin(turn), v.y, v.z * cos(turn) + v.x * sin(turn));
         }
         v = (u.videoTilt * float4(v, 0.0)).xyz;
+        // "Align" (VideoAlign.swift): the right eye looks a little lower and turned in its
+        // picture, so what it sees meets the left eye's. Where "Side comfort" gives it the left
+        // picture, it comes out as much less: the two are then the same picture.
+        if (u.videoParams.y > 0.5 && u.videoView.x < 0.5 && eye > 0.5 && any(u.videoAlign.xy != float2(0.0))) {
+            float flat = abs(u.videoView.z) <= 0.001 ? 0.0 : u.videoView.z > 0.0 ? u.videoView.z
+                : smoothstep(45.0, 65.0, abs(atan2(v.x, -v.z)) * 180.0 / M_PI_F);
+            float a = -u.videoAlign.x * (1.0 - flat), b = -u.videoAlign.y * (1.0 - flat);
+            v = float3(v.x * cos(b) - v.y * sin(b), v.x * sin(b) + v.y * cos(b), v.z);
+            v = float3(v.x, v.y * cos(a) - v.z * sin(a), v.y * sin(a) + v.z * cos(a));
+        }
         int kind = int(u.videoParams.x + 0.5);
         float2 uv;
         bool outside = false;

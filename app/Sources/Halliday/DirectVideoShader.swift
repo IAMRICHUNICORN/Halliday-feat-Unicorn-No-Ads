@@ -30,6 +30,13 @@ static float3 direct_video(float2 at, float eye, constant SceneUniforms &u, text
         v = float3(v.x * cos(turn) - v.z * sin(turn), v.y, v.z * cos(turn) + v.x * sin(turn));
     }
     v = (u.videoTilt * float4(v, 0.0)).xyz;
+    if (u.videoParams.y > 0.5 && u.videoView.x < 0.5 && eye > 0.5 && any(u.videoAlign.xy != float2(0.0))) {
+        float flat = abs(u.videoView.z) <= 0.001 ? 0.0 : u.videoView.z > 0.0 ? u.videoView.z
+            : smoothstep(45.0, 65.0, abs(atan2(v.x, -v.z)) * 180.0 / M_PI_F);
+        float a = -u.videoAlign.x * (1.0 - flat), b = -u.videoAlign.y * (1.0 - flat);
+        v = float3(v.x * cos(b) - v.y * sin(b), v.x * sin(b) + v.y * cos(b), v.z);
+        v = float3(v.x, v.y * cos(a) - v.z * sin(a), v.y * sin(a) + v.z * cos(a));
+    }
     int kind = int(u.videoParams.x + 0.5);
     float2 uv;
     if (kind == 3) {

@@ -124,7 +124,7 @@ final class VideoControls: VRPanel {
         if pressed != "seek" { scrub = nil }
         model = Model(title: video.title, time: Int(scrub ?? video.time),
                       duration: Int(video.duration), playing: video.isPlaying, volume: Settings.shared.volume, viewOpen: viewOpen,
-                      viewChanged: abs(video.zoom - 1) > 0.01 || video.depth != 0 || video.backdrop != .off, hasNext: hasNext,
+                      viewChanged: abs(video.zoom - 1) > 0.01 || video.depth != 0 || !video.align.isZero || video.backdrop != .off, hasNext: hasNext,
                       canDownload: StreamDownload.shared.running || (Settings.shared.videoDownloadButton && canDownload?() == true),
                       downloading: StreamDownload.shared.running)
     }
@@ -155,6 +155,11 @@ final class VideoControls: VRPanel {
         case "zoomIn": video.zoom(by: 0.1)
         case "depthLess": video.deepen(by: -1)
         case "depthMore": video.deepen(by: 1)
+        case "heightLess": video.realign(vertical: -1)
+        case "heightMore": video.realign(vertical: 1)
+        case "tiltLess": video.realign(roll: -1)
+        case "tiltMore": video.realign(roll: 1)
+        case "alignReset": video.resetAlign()
         case "backdrop":
             video.cycleBackdrop()
             onInfo?(video.backdrop == .off ? "Passthrough video: off"
@@ -289,6 +294,10 @@ final class VideoViewPanel: VRPanel {
         var zoom = 100
         /// A 3D video around the viewer: how far it is pushed (nil: nothing to push).
         var depth: Float?
+        /// The same video's eye alignment (VideoAlign.swift).
+        var align: VideoAlign?
+        /// Its controls are out, in place of the drawer's others.
+        var pickingAlign = false
         var backdrop: VideoPlayer.Backdrop?
         var projection = "", stereo = ""
         var subtitles: String?, audio: String?
@@ -319,7 +328,7 @@ final class VideoViewPanel: VRPanel {
 
     private static let margin: CGFloat = 24
     private static let height: CGFloat = 72
-    private static let width: CGFloat = VideoControls.width + 100
+    private static let width: CGFloat = VideoControls.width + 148
     private var glassRect: CGRect { CGRect(x: Self.margin, y: Self.margin, width: Self.width, height: Self.height) }
 
     init(renderer: Renderer, video: VideoPlayer) {
@@ -334,6 +343,10 @@ final class VideoViewPanel: VRPanel {
                 return
             }
             if id.hasPrefix("quality:") { model.picking = false }
+            if id == "align" || id == "alignClose" {
+                model.pickingAlign = id == "align"
+                return
+            }
             if id == "sound" || id == "soundClose" {
                 model.pickingSound = id == "sound"
                 return
@@ -354,6 +367,8 @@ final class VideoViewPanel: VRPanel {
         guard let video else { return }
         model = Model(zoom: Int((video.zoom * 100).rounded()),
                       depth: video.format.stereo != 0 && video.format.projection != 3 ? video.depth : nil,
+                      align: video.format.stereo != 0 && video.format.projection != 3 ? video.align : nil,
+                      pickingAlign: model.pickingAlign && video.format.stereo != 0 && video.format.projection != 3,
                       backdrop: video.format.projection == 3 ? nil : video.backdrop,
                       projection: VideoPlayer.projectionName(video.format.projection),
                       stereo: ["2D", "3D SBS", "3D TB"][Int(max(0, min(2, video.format.stereo)))],
@@ -386,6 +401,25 @@ final class VideoViewPanel: VRPanel {
                 x += w + 8
             }
             iconButton(ctx, "qualityClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
+            return
+        }
+        if model.pickingAlign, let align = model.align {
+            // The right eye's picture: up and down, then turned.
+            for (id, title, degrees) in [("height", "Height", align.vertical), ("tilt", "Tilt", align.roll)] {
+                let size = NightGlass.textSize(title, style: .label)
+                NightGlass.drawText(title, at: CGPoint(x: x, y: y + 22 - size.height / 2), style: .label, color: NightGlass.secondary)
+                x += size.width + 8
+                iconButton(ctx, "\(id)Less", "minus", CGRect(x: x, y: y, width: 44, height: 44), symbolSize: 14)
+                let text = VideoAlign.label(degrees)
+                let textSize = NightGlass.textSize(text, style: .label, tabular: true)
+                NightGlass.drawText(text, at: CGPoint(x: x + 44 + (72 - textSize.width) / 2, y: y + 22 - textSize.height / 2), style: .label,
+                                    color: degrees == 0 ? NightGlass.secondary : NightGlass.text, tabular: true)
+                iconButton(ctx, "\(id)More", "plus", CGRect(x: x + 116, y: y, width: 44, height: 44), symbolSize: 14)
+                x += 160 + 36
+            }
+            let w = NightGlass.textSize("Reset", style: .label).width + 28
+            button(ctx, "alignReset", "Reset", CGRect(x: x, y: y + 2, width: w, height: 40))
+            iconButton(ctx, "alignClose", "xmark", CGRect(x: g.maxX - 58, y: y, width: 44, height: 44), symbolSize: 14, quiet: true)
             return
         }
         if model.pickingSound {
@@ -438,6 +472,11 @@ final class VideoViewPanel: VRPanel {
                                 color: depth == 0 ? NightGlass.secondary : NightGlass.text, tabular: true)
             iconButton(ctx, "depthMore", "plus", CGRect(x: x + 118, y: y, width: 38, height: 44), symbolSize: 14)
             x += 164
+        }
+        if let align = model.align {
+            iconButton(ctx, "align", "arrow.up.and.down", CGRect(x: x, y: y, width: 40, height: 44), symbolSize: 15,
+                       tint: align.isZero ? nil : NightGlass.accent)
+            x += 48
         }
         // The format the file is taken to be (each click the next one).
         for (id, label) in [("projection", model.projection), ("stereo", model.stereo)] {

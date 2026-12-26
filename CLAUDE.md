@@ -1149,6 +1149,11 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   black background (`blackBackground` is on at every start), "RICH UNICORN RELEASE 3.4" for five
   seconds from the headset being worn, then the dock and Home. `ReleaseDefaults` forgets the
   trials' stored choices once. Not tried on the headset yet.
+- "Align" (the view drawer, 3D videos around the viewer; `VideoAlign.swift`, `videoAlign`): the
+  right eye's picture moved up or down and turned, ±3° in quarters, to meet the left's; zero until
+  set, kept for each local file. Both `scene_fs` and `DirectVideoShader.swift` apply it, and less
+  of it where Side comfort gives the right eye the left picture. Test:
+  `tools/test-video-align.sh`. Not tried on the headset yet.
 - Eyes (docs/eye-tracking.md): "Calibrate eyes" (`EyeCalibration.swift`, `EyeCalibrationPanel.swift`)
   and "Side comfort" (`SideComfort.swift`, `videoView.z` in the shader, on by default, at a blink;
   "soft edges", z below zero, is fixed in the video and switches nothing).

@@ -283,6 +283,26 @@ final class VideoPlayer {
         updateSphere()
     }
 
+    /// The right eye's picture moved and turned to meet the left's (VideoAlign.swift).
+    private(set) var align = VideoAlign()
+    /// The file the alignment is kept for (nil: a web video, kept for as long as it is open).
+    private var alignPath: String?
+    private static let alignKey = "videoAlign"
+
+    func realign(vertical: Int = 0, roll: Int = 0) { setAlign(align.moved(vertical: vertical, roll: roll)) }
+    func resetAlign() { setAlign(VideoAlign()) }
+
+    private func setAlign(_ value: VideoAlign) {
+        guard value != align else { return }
+        align = value
+        if let alignPath {
+            let all = UserDefaults.standard.dictionary(forKey: Self.alignKey) as? [String: [Double]] ?? [:]
+            UserDefaults.standard.set(VideoAlign.storing(value, for: alignPath, at: Date().timeIntervalSince1970, in: all), forKey: Self.alignKey)
+        }
+        log("[video] eye alignment: height \(VideoAlign.label(value.vertical)), tilt \(VideoAlign.label(value.roll))")
+        updateSphere()
+    }
+
     /// Turns where the viewer's "straight ahead" looks in a video around them (radians: `yaw`
     /// to the right, `pitch` up), so a comfortable head looks at the part worth seeing. A
     /// recenter puts it back on the video's middle.
@@ -756,6 +776,10 @@ final class VideoPlayer {
         player.volume = max(0, min(1, volume))
         zoom = 1
         depth = 0
+        alignPath = original.isFileURL ? original.path : nil
+        align = alignPath.map {
+            VideoAlign.stored(for: $0, in: UserDefaults.standard.dictionary(forKey: Self.alignKey) as? [String: [Double]] ?? [:])
+        } ?? VideoAlign()
         // A file that says it is made for passthrough starts keyed on green, the usual backdrop.
         let said = (nameHint ?? url.lastPathComponent).lowercased()
         // (A file that says "alpha" carries a mask; which half it is in is tried by hand.)
@@ -823,6 +847,8 @@ final class VideoPlayer {
         subtitleChoice = 0
         show(subtitle: nil)
         url = nil
+        alignPath = nil
+        align = VideoAlign()
         target = nil
         renderer.videoSphere = nil
         renderer.environmentDimming = 0
@@ -900,7 +926,7 @@ final class VideoPlayer {
         renderer.videoSphere = VideoSphere(texture: target, projection: format.projection, stereo: format.stereo,
                                            fisheyeFovDeg: format.fisheye_fov_deg, orientation: sphereOrientation,
                                            tilt: simd_quatf(angle: tiltYaw, axis: [0, 1, 0]) * simd_quatf(angle: tiltPitch, axis: [1, 0, 0]), zoom: zoom,
-                                           depth: depth, sharp: Settings.shared.sharpVideo,
+                                           depth: depth, align: align.radians, sharp: Settings.shared.sharpVideo,
                                            direct: Settings.shared.directVideo,
                                            key: backdrop == .auto ? SIMD4(found?.color ?? .zero, 6) : backdrop.key,
                                            keyFit: backdrop == .auto ? SIMD4(found?.near ?? 0, found?.far ?? 0, found?.luma ?? 1, 0) : .zero)

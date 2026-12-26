@@ -56,6 +56,8 @@ struct SceneUniforms {
     /// w < 0 retains the common-camera desktop fallback.
     var projShiftOther: SIMD4<Float>
     var eyeShape: SIMD4<Float>
+    /// x, y: the right eye's picture moved up and turned, radians (VideoAlign.swift).
+    var videoAlign: SIMD4<Float>
 }
 
 /// Halliday's pointer beam (Night Glass "saber"): from `start` to `end`, landing on a surface or
@@ -91,6 +93,8 @@ struct VideoSphere {
     var zoom: Float = 1
     /// Degrees each eye's picture is turned away from the other's (VideoDepth.swift).
     var depth: Float = 0
+    /// Radians the right eye's picture is moved up (x) and turned (y) (VideoAlign.swift).
+    var align: SIMD2<Float> = .zero
     /// Enlarged with the bicubic filter ("Sharp").
     var sharp = false
     /// Sampled by the lens pass itself while nothing else is in view ("Direct").
@@ -1055,7 +1059,8 @@ final class Renderer {
             seeFish: SIMD4(cameraFisheyes && Self.fisheyes.count > 1 ? 1 : 0, Self.fisheyes.first?.k2 ?? 0, Self.fisheyes.dropFirst().first?.k2 ?? 0, 0),
             projFromWorldOther: submittedOther.map { simd_float4x4($0.orientation.inverse) } ?? matrix_identity_float4x4,
             projShiftOther: submittedOther.map { SIMD4(projectionOrigin - $0.position, Self.reprojectionDepth) } ?? SIMD4(0, 0, 0, -1),
-            eyeShape: SIMD4(desktop == nil && eyeShaped ? 1 : 0, 0, 0, 0))
+            eyeShape: SIMD4(desktop == nil && eyeShaped ? 1 : 0, 0, 0, 0),
+            videoAlign: SIMD4(sphere?.align.x ?? 0, sphere?.align.y ?? 0, 0, 0))
     }
 
     // --- Passthrough (ROADMAP W11 E.4) ---
