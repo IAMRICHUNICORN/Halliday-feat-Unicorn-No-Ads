@@ -2,7 +2,7 @@
   <img src="docs/images/icon.png" width="144" height="144" alt="Halliday's icon: a dark VR headset with a fabric strap on a light tile">
 </p>
 
-<h1 align="center">Halliday feat. Unicorn No Ads</h1>
+<h1 align="center">PSVR2 Mac Unicorn VR</h1>
 
 <p align="center">
   A fork of <a href="https://github.com/ThiagoTelho/halliday">Halliday by Thiago Telho</a> (MIT), with a libav video player from UNICORN VR and ad blocking in the VR browser.
@@ -85,7 +85,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
   <img alt="Rust and Swift" src="https://img.shields.io/badge/built%20with-Rust%20·%20Swift%20·%20Metal-8ab4ff">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f9e44">
   <img alt="Status: early development" src="https://img.shields.io/badge/status-early%20development-e8590c">
-  <a href="https://github.com/sponsors/ThiagoTelho"><img alt="Sponsor Halliday" src="https://img.shields.io/badge/sponsor-♥-db61a2?logo=githubsponsors&logoColor=white"></a>
+  <a href="https://github.com/sponsors/IAMRICHUNICORN"><img alt="Sponsor this fork" src="https://img.shields.io/badge/sponsor-♥-db61a2?logo=githubsponsors&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -97,7 +97,7 @@ Built from source with `make UNICORN=1 open` (needs Homebrew's FFmpeg). No app d
   <a href="#getting-started">Getting started</a> ·
   <a href="docs/extensions.md">Extensions</a> ·
   <a href="#contributing">Contributing</a> ·
-  <a href="#support-halliday">Support</a>
+  <a href="#support">Support</a>
 </p>
 
 <p align="center">
@@ -579,12 +579,12 @@ the few rules that hold. A report of what happened on your Mac, or of how a game
 runs, helps as much as code: the [issue forms](https://github.com/ThiagoTelho/halliday/issues/new/choose)
 ask for what is needed.
 
-## Support Halliday
+## Support
 
-Halliday is free and stays free, with no ads, accounts or tracking. If it gives you something you
-enjoy, you can support its development through
-[GitHub Sponsors](https://github.com/sponsors/ThiagoTelho), once or monthly. It helps pay for
-time, test hardware and Apple's developer membership, which signs and notarizes every release.
+**This fork:** [sponsor IAMRICHUNICORN](https://github.com/sponsors/IAMRICHUNICORN).
+
+**The original Halliday**, the platform this fork is built on, is Thiago Telho's work:
+[sponsor Thiago Telho](https://github.com/sponsors/ThiagoTelho).
 
 ## Credits
 
