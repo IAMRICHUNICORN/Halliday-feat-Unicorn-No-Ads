@@ -1250,6 +1250,10 @@ in `recordings/` (git-ignored); the format is documented in `core/halliday-core/
   log counts how many frames each picture stayed (`VideoCadence.swift`; `tools/test-theater-capture.sh`).
   "Smooth" in the view drawer (off by default, FFmpeg videos only) picks pictures by a clock in whole
   refresh steps (`SmoothClock.swift`; `tools/test-smooth-clock.sh`).
+  `[video] on screen:` (`VideoOnScreen.swift`, fed by the compositor's presented times) says how
+  many refreshes each picture of the player's video was on the display, how many were uneven and
+  how many never got there; `cadence:` counts frames drawn, shown or not. Videos playing inside a
+  browser page are not the player's and are not counted. Test: `tools/test-video-on-screen.sh`.
 - `VideoPlayer.swift` (O): resume positions of local files in UserDefaults; AVPlayer → YUV → GPU conversion; `Renderer.videoSphere` (360/180/fisheye)
   or a cinema `QuadLayer` with `stereo`. Debug: `--video FILE` opens a file at launch.
 - `WindowPicker.swift`: the M panel, a `VRPanel`: every window with its state (in VR, ready,

@@ -57,6 +57,8 @@ final class VideoPlayer {
     // Audio tracks and subtitles (ROADMAP W6): the file's own, and an .srt file beside it.
     private var item: AVPlayerItem?
     private var cadence = VideoCadence()
+    /// Pictures shown so far, over all videos (`renderer.videoPicture`).
+    private var pictureCount: UInt64 = 0
     private var smoothClock = SmoothClock()
 
     /// A stream's picture is FFmpeg's and its sound AVPlayer's: "Best sound" acts on it.
@@ -851,6 +853,7 @@ final class VideoPlayer {
         align = VideoAlign()
         target = nil
         renderer.videoSphere = nil
+        renderer.videoPicture = 0
         renderer.environmentDimming = 0
         if screen != nil {
             screen = nil
@@ -936,6 +939,11 @@ final class VideoPlayer {
     private func update(_ cb: MTLCommandBuffer) {
         tickSubtitles()
         let next = nextPicture()
+        if next != nil {
+            pictureCount &+= 1
+            renderer.videoPicture = pictureCount
+            renderer.videoSmooth = Settings.shared.smoothVideo && canSmooth
+        }
         if isPlaying, let line = cadence.frame(newPicture: next != nil) { log("[video] cadence (smooth \(Settings.shared.smoothVideo && canSmooth ? "on" : "off")): \(line)") }
         guard let pixels = next, let cache = textureCache else { return }
         let w = CVPixelBufferGetWidth(pixels), h = CVPixelBufferGetHeight(pixels)

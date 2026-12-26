@@ -704,6 +704,10 @@ final class Renderer {
     /// Halliday's interface is up over the video: a 3D one is shown flat (the left eye's
     /// picture to both eyes) and dimmed meanwhile, so its depth doesn't fight the panels.
     var videoUnderInterface = false
+    /// The video player's newest picture, numbered (0: no video), and whether "Smooth" picks it;
+    /// only measured (VideoOnScreen.swift).
+    var videoPicture: UInt64 = 0
+    var videoSmooth = false
     /// "Side comfort": how far the right eye is given the left picture (0...1).
     var videoFlatten: Float = 0
     /// A game's skybox (shown while it loads), when no video is around the viewer.
@@ -1462,6 +1466,9 @@ final class Renderer {
             generated: spacewarpGeneratedFrames > generatedBefore, trackingGeneration: head.trackingGeneration, predictionGuard: scenePredictionGuard,
             imagePresented: onPerformancePresented)
         offered.directVideo = pendingDirect
+        offered.videoPicture = videoPicture
+        offered.videoPeriod = refreshPeriod
+        offered.videoSmooth = videoSmooth
         pendingDirect = nil
         let completedScene = offered
         cb.label = "Admitted compositor scene"

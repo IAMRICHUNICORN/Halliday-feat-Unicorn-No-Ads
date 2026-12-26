@@ -20,6 +20,10 @@ final class IndependentLensPresenter: @unchecked Sendable {
         var gpuTime: Double = 0
         /// The video for the lens pass to sample instead of `texture` ("Direct").
         var directVideo: DirectVideo? = nil
+        /// The video's picture in this scene (0: no video), for `VideoOnScreen`.
+        var videoPicture: UInt64 = 0
+        var videoPeriod: Double = 0
+        var videoSmooth = false
         func ending(at time: Double, gpuTime: Double = 0) -> Scene {
             var value = self; value.ended = time; value.gpuTime = gpuTime
             if let predictionGuard, predictionGuard.sequence == nativeSequence,
@@ -61,6 +65,7 @@ final class IndependentLensPresenter: @unchecked Sendable {
     }
     let mailbox = CompositorSceneMailbox<Scene, Offer>()
     let clock: LateDisplayClock
+    private let videoOnScreen = VideoOnScreenLog()
     private let telemetry = CompositorPresentationTelemetry(gap: { gap in
         // A refresh the display went without: the presents around it, the late one last
         // (`[gap]`, at most 12 a 5 s). Look here first for a catch in the picture.
@@ -169,10 +174,14 @@ final class IndependentLensPresenter: @unchecked Sendable {
             }
             kick()
         }
-        drawable.observe { [clock, telemetry] presented in
+        drawable.observe { [clock, telemetry, videoOnScreen] presented in
             work.request.presented(presented)
             if presented.isFinite, presented > 0, presented < Double(Int64.max) / 1e9 {
                 work.scene.imagePresented?(work.scene.nativeSequence, work.scene.generated, presented, epoch)
+                if work.scene.videoPicture != 0 {
+                    videoOnScreen.shown(picture: work.scene.videoPicture, at: presented,
+                                        period: work.scene.videoPeriod, smooth: work.scene.videoSmooth)
+                }
                 telemetry.presented(timing, atNs: Int64(presented * 1e9))
                 clock.observe(presentedNs: Int64(presented * 1e9),
                     committedNs: Int64(committed * 1e9), epoch: epoch)
@@ -186,6 +195,18 @@ final class IndependentLensPresenter: @unchecked Sendable {
             cb.commit()
         }
         if submitted { work.request.submitted(CACurrentMediaTime() - now) }
+    }
+}
+
+/// `VideoOnScreen` behind a lock: the display's callbacks come on their own threads.
+final class VideoOnScreenLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var measure = VideoOnScreen()
+    func shown(picture: UInt64, at time: Double, period: Double, smooth: Bool) {
+        lock.lock()
+        let line = measure.shown(picture: picture, at: time, period: period, smooth: smooth)
+        lock.unlock()
+        if let line { log(line) }
     }
 }
 
