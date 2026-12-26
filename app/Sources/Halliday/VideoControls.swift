@@ -122,9 +122,13 @@ final class VideoControls: VRPanel {
     func refresh() {
         guard let video else { return }
         if pressed != "seek" { scrub = nil }
+        // Anything in the View drawer set otherwise than as filmed.
+        var changed = abs(video.zoom - 1) > 0.01 || video.depth != 0 || video.backdrop != .off
+        if !video.align.isZero { changed = true }
+        if video.format.projection == 2, !video.lens.isAsFiled { changed = true }
         model = Model(title: video.title, time: Int(scrub ?? video.time),
                       duration: Int(video.duration), playing: video.isPlaying, volume: Settings.shared.volume, viewOpen: viewOpen,
-                      viewChanged: abs(video.zoom - 1) > 0.01 || video.depth != 0 || !video.align.isZero || (video.format.projection == 2 && !video.lens.isAsFiled) || video.backdrop != .off, hasNext: hasNext,
+                      viewChanged: changed, hasNext: hasNext,
                       canDownload: StreamDownload.shared.running || (Settings.shared.videoDownloadButton && canDownload?() == true),
                       downloading: StreamDownload.shared.running)
     }

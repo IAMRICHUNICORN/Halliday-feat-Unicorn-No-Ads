@@ -999,9 +999,9 @@ fragment float4 scene_fs(FullscreenOut in [[stage_in]],
         // picture, so what it sees meets the left eye's. Where "Side comfort" gives it the left
         // picture, it comes out as much less: the two are then the same picture.
         if (u.videoParams.y > 0.5 && u.videoView.x < 0.5 && eye > 0.5 && any(u.videoAlign.xy != float2(0.0))) {
-            float flat = abs(u.videoView.z) <= 0.001 ? 0.0 : u.videoView.z > 0.0 ? u.videoView.z
+            float flatness = abs(u.videoView.z) <= 0.001 ? 0.0 : u.videoView.z > 0.0 ? u.videoView.z
                 : smoothstep(45.0, 65.0, abs(atan2(v.x, -v.z)) * 180.0 / M_PI_F);
-            float a = -u.videoAlign.x * (1.0 - flat), b = -u.videoAlign.y * (1.0 - flat);
+            float a = -u.videoAlign.x * (1.0 - flatness), b = -u.videoAlign.y * (1.0 - flatness);
             v = float3(v.x * cos(b) - v.y * sin(b), v.x * sin(b) + v.y * cos(b), v.z);
             v = float3(v.x, v.y * cos(a) - v.z * sin(a), v.y * sin(a) + v.z * cos(a));
         }
